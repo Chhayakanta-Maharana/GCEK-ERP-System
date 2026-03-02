@@ -1,0 +1,54 @@
+const express = require("express");
+const mongoose = require("mongoose");
+const dotenv = require("dotenv");
+const cors = require("cors");
+const session = require("express-session");
+const passport = require("passport");
+
+dotenv.config();
+
+require("./config/passport");
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET || "default_session_secret",
+    resave: false,
+    saveUninitialized: false,
+  })
+);
+
+app.use(passport.initialize());
+app.use(passport.session());
+
+mongoose
+  .connect(process.env.MONGO_URI, {
+    serverSelectionTimeoutMS: 5000, // Timeout after 5s instead of 30s
+    family: 4 // Use IPv4, skip trying IPv6
+  })
+  .then(() => console.log("MongoDB Connected"))
+  .catch((err) => console.log(err));
+
+app.use("/api/auth", require("./routes/authRoutes"));
+app.use("/api/ai", require("./routes/aiRoutes"));
+app.use("/api/users", require("./routes/userRoutes"));
+app.use("/api/timetable", require("./routes/timetableRoutes"));
+app.use("/api/sections", require("./routes/sectionRoutes"));
+app.use("/api/courses", require("./routes/courseRoutes"));
+app.use("/api/class-sessions", require("./routes/classSessionRoutes"));
+app.use("/api/students", require("./routes/studentRoutes"));
+app.use("/api/attendance", require("./routes/attendanceRoutes"));
+app.use("/api/result", require("./routes/resultRoutes"));
+app.use("/api/feedback", require("./routes/feedbackRoutes"));
+app.use("/api/notifications", require("./routes/notificationRoutes"));
+app.use("/api/leaves", require("./routes/leaveRoutes"));
+
+// Serve uploaded documents natively via express
+const path = require('path');
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+app.listen(5000, () => console.log("Server running on port 5000"));

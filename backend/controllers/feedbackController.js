@@ -1,0 +1,178 @@
+const FeedbackForm = require('../models/FeedbackForm');
+const FeedbackResponse = require('../models/FeedbackResponse');
+
+// Create a new feedback form (Faculty)
+exports.createForm = async (req, res) => {
+    try {
+        const { facultyId, facultyBranch, title, description, questions } = req.body;
+
+        if (!facultyId || !title || !questions || questions.length === 0) {
+            return res.status(400).json({ message: 'Missing required fields' });
+        }
+
+        const form = new FeedbackForm({
+            facultyId,
+            facultyBranch,
+            title,
+            description,
+            questions: questions.filter(q => q.trim() !== '') // Remove empty questions
+        });
+
+        await form.save();
+        res.status(201).json({ message: 'Form created successfully', form });
+    } catch (error) {
+        console.error('Error creating feedback form:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// Publish a feedback form (Faculty)
+exports.publishForm = async (req, res) => {
+    try {
+        const { formId } = req.params;
+        const form = await FeedbackForm.findByIdAndUpdate(formId, { status: 'Published' }, { new: true });
+
+        if (!form) return res.status(404).json({ message: 'Form not found' });
+
+        res.status(200).json({ message: 'Form published successfully', form });
+    } catch (error) {
+        console.error('Error publishing form:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// Get forms for a specific faculty (Faculty)
+exports.getFacultyForms = async (req, res) => {
+    try {
+        const { facultyId } = req.params;
+        // Fetch forms 
+        const forms = await FeedbackForm.find({ facultyId }).sort({ createdAt: -1 });
+
+        // Fetch response counts for each form
+        const formsWithCounts = await Promise.all(forms.map(async (form) => {
+            const count = await FeedbackResponse.countDocuments({ formId: form._id });
+            return {
+                ...form._doc,
+                responseCount: count
+            };
+        }));
+
+        res.status(200).json(formsWithCounts);
+    } catch (error) {
+        console.error('Error fetching faculty forms:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// Get anonymous responses for a specific form (Faculty)
+exports.getFormResponses = async (req, res) => {
+    try {
+        const { formId } = req.params;
+        // Notice we DO NOT select studentRegdNo to maintain anonymity
+        const responses = await FeedbackResponse.find({ formId }).select('-studentRegdNo');
+        res.status(200).json(responses);
+    } catch (error) {
+        console.error('Error fetching form responses:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// Get published forms for a student branch (Student)
+exports.getStudentForms = async (req, res) => {
+    try {
+        const { branch } = req.query; // e.g. CSE
+        if (!branch) return res.status(400).json({ message: 'Branch is required' });
+
+        const forms = await FeedbackForm.find({
+            facultyBranch: branch,
+            status: 'Published'
+        }).sort({ createdAt: -1 });
+
+        res.status(200).json(forms);
+    } catch (error) {
+        console.error('Error fetching student forms:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// Check if student already submitted (Student)
+exports.checkSubmission = async (req, res) => {
+    try {
+        const { formId, studentRegdNo } = req.query;
+        if (!formId || !studentRegdNo) return res.status(400).json({ message: 'Missing ids' });
+        const existing = await FeedbackResponse.findOne({ formId, studentRegdNo });
+        res.status(200).json({ submitted: !!existing });
+    } catch (error) {
+        console.error('Error checking submission:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// Submit a form response (Student)
+exports.submitResponse = async (req, res) => {
+    try {
+        const { formId, studentRegdNo, answers } = req.body;
+
+        if (!formId || !studentRegdNo || !answers) {
+            return res.status(400).json({ message: 'Missing required fields' });
+        }
+
+        // Check if already submitted
+        const existing = await FeedbackResponse.findOne({ formId, studentRegdNo });
+        if (existing) {
+            return res.status(400).json({ message: 'You have already submitted feedback for this form.' });
+        }
+
+        const response = new FeedbackResponse({
+            formId,
+            studentRegdNo,
+            answers
+        });
+
+        await response.save();
+        res.status(201).json({ message: 'Feedback submitted successfully' });
+    } catch (error) {
+        console.error('Error submitting feedback response:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// Delete a form response (Student)
+exports.deleteSubmission = async (req, res) => {
+    try {
+        const { formId, studentRegdNo } = req.query;
+
+        if (!formId || !studentRegdNo) {
+            return res.status(400).json({ message: 'Missing required fields' });
+        }
+
+        const response = await FeedbackResponse.findOneAndDelete({ formId, studentRegdNo });
+
+        if (!response) {
+            return res.status(404).json({ message: 'Submission not found' });
+        }
+
+        res.status(200).json({ message: 'Feedback submission deleted successfully' });
+    } catch (error) {
+        console.error('Error deleting feedback response:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// Delete a feedback form (Faculty)
+exports.deleteForm = async (req, res) => {
+    try {
+        const { formId } = req.params;
+        const form = await FeedbackForm.findByIdAndDelete(formId);
+
+        if (!form) return res.status(404).json({ message: 'Form not found' });
+
+        // Also delete associated responses
+        await FeedbackResponse.deleteMany({ formId });
+
+        res.status(200).json({ message: 'Form deleted successfully' });
+    } catch (error) {
+        console.error('Error deleting form:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
