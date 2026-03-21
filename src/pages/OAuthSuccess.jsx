@@ -12,6 +12,7 @@ const OAuthSuccess = () => {
         const id = searchParams.get('id');
         const role = searchParams.get('role');
         const name = searchParams.get('name');
+        const email = searchParams.get('email');
         const assignedRole = searchParams.get('assignedRole');
         const department = searchParams.get('department');
         const teachingAssignmentsStr = searchParams.get('teachingAssignments');
@@ -22,10 +23,22 @@ const OAuthSuccess = () => {
             }
         } catch (e) { console.error("Could not parse teaching assignments", e); }
 
-        if (token && role && id) {
+        if (token && id && role) {
             // Persist the session
             localStorage.setItem('token', token);
-            login({ id, role, name, assignedRole, department, teachingAssignments });
+            login({ 
+                id, 
+                role, 
+                name, 
+                email: email || '', 
+                assignedRole, 
+                department, 
+                teachingAssignments, 
+                phone: '', 
+                bio: '', 
+                profileImage: '',
+                regdNo: regdNo || '' 
+            });
 
             // Give a microdelay for aesthetic loading state, then route
             setTimeout(() => {

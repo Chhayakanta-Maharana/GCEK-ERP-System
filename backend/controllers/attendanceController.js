@@ -2,6 +2,7 @@ const Attendance = require('../models/Attendance');
 const Student = require('../models/Student');
 const Result = require('../models/Result');
 const User = require('../models/User');
+const Timetable = require('../models/Timetable');
 const ExcelJS = require('exceljs');
 
 // Mark internal/external attendance
@@ -262,6 +263,76 @@ exports.getStudentAttendance = async (req, res) => {
 
     } catch (error) {
         console.error("Error getting student attendance:", error);
+        res.status(500).json({ message: "Internal server error" });
+    }
+};
+
+// Ensure attendance records exist for scheduled classes (marks absent if teacher hasn’t taken attendance yet)
+exports.ensureAttendanceForDay = async (req, res) => {
+    try {
+        const { branch, semester, section, subject, date, facultyId } = req.body;
+
+        if (!branch || !semester || !subject) {
+            return res.status(400).json({ message: "Branch, semester, and subject are required" });
+        }
+
+        const targetDate = date ? new Date(date) : new Date();
+        targetDate.setHours(0, 0, 0, 0);
+        const weekday = targetDate.toLocaleDateString('en-US', { weekday: 'long' });
+
+        const query = { branch, semester };
+        if (section) query.section = section;
+        else query.section = { $in: ["", null, undefined] }; // Handle empty or missing section
+
+        const timetable = await Timetable.findOne(query);
+        if (!timetable) {
+            return res.status(404).json({ message: "No timetable found for this class" });
+        }
+
+        const daySchedule = timetable.schedule.find(d => d.day?.toLowerCase() === weekday.toLowerCase());
+        if (!daySchedule) {
+            return res.status(200).json({ message: "No class scheduled for this day", scheduled: false });
+        }
+
+        const isScheduled = daySchedule.periods.some(p => p.subject && p.subject.toLowerCase() === subject.toLowerCase());
+        if (!isScheduled) {
+            return res.status(200).json({ message: "Subject is not scheduled for this day", scheduled: false });
+        }
+
+        // Check if attendance already exists for this class on this date
+        const existing = await Attendance.findOne({
+            facultyId,
+            subject,
+            branch,
+            semester,
+            section: section || "",
+            date: {
+                $gte: targetDate,
+                $lt: new Date(targetDate.getTime() + 24 * 60 * 60 * 1000)
+            }
+        });
+
+        if (existing) {
+            return res.status(200).json({ message: "Attendance already exists", scheduled: true, attendance: existing });
+        }
+
+        const students = await Student.find({ branch, semester, section });
+        const records = students.map(s => ({ regdNo: s.regdNo, status: false }));
+
+        const attendance = new Attendance({
+            facultyId: facultyId || null,
+            subject,
+            branch,
+            semester,
+            section: section || "",
+            date: targetDate,
+            records
+        });
+
+        await attendance.save();
+        res.status(201).json({ message: "Created absent attendance record for scheduled class", scheduled: true, attendance });
+    } catch (error) {
+        console.error("Error ensuring attendance:", error);
         res.status(500).json({ message: "Internal server error" });
     }
 };

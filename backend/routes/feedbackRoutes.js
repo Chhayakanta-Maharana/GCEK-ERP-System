@@ -6,6 +6,7 @@ const feedbackController = require('../controllers/feedbackController');
 router.post('/create', feedbackController.createForm);
 router.patch('/:formId/publish', feedbackController.publishForm);
 router.get('/faculty/:facultyId', feedbackController.getFacultyForms);
+router.get('/branch/:branch', feedbackController.getBranchForms);
 router.get('/:formId/responses', feedbackController.getFormResponses);
 router.delete('/:formId', feedbackController.deleteForm);
 

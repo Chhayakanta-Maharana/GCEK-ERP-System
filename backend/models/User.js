@@ -27,6 +27,7 @@ const userSchema = new mongoose.Schema(
         "Faculty",
         "HOD",
         "Dean",
+        "Registrar",
         "Principal",
         "Admin",
       ],
@@ -87,7 +88,25 @@ const userSchema = new mongoose.Schema(
     portalAccess: {
       type: Boolean,
       default: true,
-    }
+    },
+    // Editable profile fields
+    phone: {
+      type: String,
+      default: '',
+    },
+    bio: {
+      type: String,
+      default: '',
+    },
+    profileImage: {
+      type: String,
+      default: '',
+    },
+    // Registration Number for students
+    regdNo: {
+      type: String,
+      default: '',
+    },
   },
   { timestamps: true }
 );

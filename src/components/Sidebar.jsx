@@ -1,7 +1,7 @@
 import React from 'react';
 import { useUser } from '../context/UserContext';
 
-const Sidebar = ({ activeTab, onTabChange }) => {
+const Sidebar = ({ activeTab, onTabChange, isOpen, onClose }) => {
     const { user } = useUser();
     const menuItems = [
         { id: 'overview', label: 'Overview', icon: 'dashboard', fill: true },
@@ -10,12 +10,19 @@ const Sidebar = ({ activeTab, onTabChange }) => {
         { id: 'results', label: 'Results', icon: 'grade' },
         { id: 'timetable', label: 'Time Table', icon: 'calendar_month' },
         { id: 'leave', label: 'Academic Leave', icon: 'event_busy' },
-        { id: 'chat', label: 'Campus Chat', icon: 'forum' },
+        { id: 'chat', label: 'Notice Board', icon: 'campaign' },
         { id: 'feedback', label: 'Feedback', icon: 'feedback' },
     ];
 
     return (
-        <aside className="w-64 flex-shrink-0 bg-white dark:bg-background-dark border-r border-slate-200 dark:border-border-dark flex flex-col relative h-full">
+        <>
+            {isOpen && (
+                <div 
+                    className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 lg:hidden" 
+                    onClick={onClose}
+                />
+            )}
+            <aside className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 w-64 flex-shrink-0 bg-white dark:bg-background-dark border-r border-slate-200 dark:border-border-dark flex flex-col h-full ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0 lg:relative'}`}>
             <div className="p-6 flex items-center gap-3">
                 <div className="size-10 bg-primary rounded-lg flex items-center justify-center text-white">
                     <span className="material-symbols-outlined">school</span>
@@ -32,7 +39,7 @@ const Sidebar = ({ activeTab, onTabChange }) => {
                         key={item.id}
                         onClick={() => onTabChange(item.id)}
                         className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer ${activeTab === item.id
-                            ? 'bg-primary/10 text-primary'
+                            ? 'bg-primary text-white shadow-lg shadow-primary/20'
                             : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'
                             }`}
                     >
@@ -72,6 +79,7 @@ const Sidebar = ({ activeTab, onTabChange }) => {
                 </div>
             </div>
         </aside>
+        </>
     );
 };
 

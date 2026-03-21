@@ -8,6 +8,9 @@ const MyClasses = () => {
     const [newTopic, setNewTopic] = useState("");
     const [isTracking, setIsTracking] = useState(false);
 
+    const [editingSessionId, setEditingSessionId] = useState(null);
+    const [editingTopic, setEditingTopic] = useState("");
+
     // Fetch histories
     useEffect(() => {
         if (!user?.id || !user?.teachingAssignments) return;
@@ -37,7 +40,8 @@ const MyClasses = () => {
                 totalTaken: history.length,
                 totalSem: 40,
                 history: history.map((sess, i) => ({
-                    id: sess._id || i,
+                    id: String(sess._id || i),
+                    _id: sess._id,
                     date: sess.date,
                     topic: sess.topic,
                     status: sess.status
@@ -85,9 +89,10 @@ const MyClasses = () => {
             });
             const data = await res.json();
             if (data.session) {
+                const sessionWithId = { ...data.session, id: String(data.session._id) };
                 setClassHistories(prev => ({
                     ...prev,
-                    [selectedClass.name]: [data.session, ...(prev[selectedClass.name] || [])]
+                    [selectedClass.name]: [sessionWithId, ...(prev[selectedClass.name] || [])]
                 }));
                 setNewTopic("");
             }
@@ -95,6 +100,76 @@ const MyClasses = () => {
             console.error(e);
         }
         setIsTracking(false);
+    };
+
+    const handleEditSession = (session) => {
+        const sessionId = String(session._id || session.id);
+        setEditingSessionId(sessionId);
+        setEditingTopic(session.topic);
+    };
+
+    const handleCancelEdit = () => {
+        setEditingSessionId(null);
+        setEditingTopic("");
+    };
+
+    const handleSaveEdit = async (session) => {
+        if (!editingTopic.trim() || !user?.id) return;
+
+        const sessionId = String(session._id || session.id);
+
+        try {
+            const res = await fetch(`http://localhost:5000/api/class-sessions/${sessionId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    facultyId: user.id,
+                    topic: editingTopic,
+                    date: session.date
+                })
+            });
+            const data = await res.json();
+            if (data.session) {
+                const updatedSession = { ...data.session, id: String(data.session._id) };
+                setClassHistories(prev => ({
+                    ...prev,
+                    [selectedClass.name]: prev[selectedClass.name].map((s) =>
+                        String(s._id || s.id) === sessionId ? updatedSession : s
+                    )
+                }));
+                setEditingSessionId(null);
+                setEditingTopic("");
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const handleDeleteSession = async (session) => {
+        const confirmDelete = window.confirm("Delete this session? This cannot be undone.");
+        if (!confirmDelete) return;
+
+        const sessionId = String(session._id || session.id);
+
+        try {
+            const res = await fetch(`http://localhost:5000/api/class-sessions/${sessionId}`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ facultyId: user.id })
+            });
+            const data = await res.json();
+            if (data.id) {
+                setClassHistories(prev => ({
+                    ...prev,
+                    [selectedClass.name]: prev[selectedClass.name].filter((s) => String(s._id || s.id) !== sessionId)
+                }));
+                if (editingSessionId === sessionId) {
+                    handleCancelEdit();
+                }
+            }
+        } catch (e) {
+            console.error(e);
+        }
     };
 
     return (
@@ -244,14 +319,49 @@ const MyClasses = () => {
                                     <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] p-4 rounded-xl border border-slate-200 dark:border-border-dark bg-white dark:bg-background-dark/50 shadow-sm hover:shadow-md transition-shadow">
                                         <div className="flex flex-col md:flex-row md:items-center justify-between mb-2 gap-1">
                                             <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md self-start md:self-auto">Class {selectedClass.totalTaken - index}</span>
-                                            <time className="text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-100 dark:bg-surface-dark px-2 py-0.5 rounded-md flex items-center gap-1 self-start md:self-auto">
-                                                <span className="material-symbols-outlined text-[12px]">calendar_today</span>
-                                                {new Date(record.date).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
-                                            </time>
+                                            <div className="flex items-center gap-2">
+                                                <time className="text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-100 dark:bg-surface-dark px-2 py-0.5 rounded-md flex items-center gap-1">
+                                                    <span className="material-symbols-outlined text-[12px]">calendar_today</span>
+                                                    {new Date(record.date).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                                </time>
+
+                                                <button
+                                                    onClick={() => handleEditSession(record)}
+                                                    className="p-1 rounded-md text-slate-500 hover:text-primary hover:bg-slate-100 dark:hover:bg-surface-dark"
+                                                    title="Edit session"
+                                                >
+                                                    <span className="material-symbols-outlined text-base">edit</span>
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDeleteSession(record)}
+                                                    className="p-1 rounded-md text-slate-500 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-surface-dark"
+                                                    title="Delete session"
+                                                >
+                                                    <span className="material-symbols-outlined text-base">delete</span>
+                                                </button>
+                                            </div>
                                         </div>
-                                        <h5 className="font-bold text-sm text-slate-800 dark:text-white leading-tight">
-                                            {record.topic}
-                                        </h5>
+
+                                        {editingSessionId === record.id ? (
+                                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 mt-2">
+                                                <input
+                                                    value={editingTopic}
+                                                    onChange={(e) => setEditingTopic(e.target.value)}
+                                                    className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-background-dark/50 border border-slate-200 dark:border-border-dark focus:outline-none focus:border-primary text-slate-800 dark:text-white"
+                                                />
+                                                <button
+                                                    onClick={() => handleSaveEdit(record)}
+                                                    disabled={!editingTopic.trim()}
+                                                    className="px-3 py-1.5 bg-primary text-white text-sm font-bold rounded-lg hover:brightness-110 disabled:opacity-50"
+                                                >
+                                                    Save
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <h5 className="font-bold text-sm text-slate-800 dark:text-white leading-tight">
+                                                {record.topic}
+                                            </h5>
+                                        )}
                                     </div>
                                 </div>
                             ))}

@@ -14,4 +14,7 @@ router.get('/pending', leaveController.getPendingLeaves);
 // Update leave status
 router.patch('/:id/status', leaveController.updateLeaveStatus);
 
+// Get a single leave by ID
+router.get('/:id', leaveController.getLeaveById);
+
 module.exports = router;

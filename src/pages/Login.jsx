@@ -44,8 +44,7 @@ const Login = () => {
                 "Dean Portal": "Dean",
                 "Hod Portal": "HOD",
                 "Principal Portal": "Principal",
-                "Admin Portal": "Admin"
-            };
+                };
 
             const backendRole = roleMap[accessTier];
 
@@ -93,10 +92,15 @@ const Login = () => {
                 id: response.data.id,
                 role: response.data.role,
                 name: response.data.name,
+                email: response.data.email || email, // email from response or from login state
                 assignedRole: response.data.assignedRole,
                 department: response.data.department,
                 semester: response.data.semester,
-                teachingAssignments: response.data.teachingAssignments
+                teachingAssignments: response.data.teachingAssignments,
+                phone: response.data.phone || '',
+                bio: response.data.bio || '',
+                profileImage: response.data.profileImage || '',
+                regdNo: response.data.regdNo,
             });
 
             // role based navigation
@@ -236,7 +240,6 @@ const Login = () => {
                                         <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Dean Portal</option>
                                         <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Hod Portal</option>
                                         <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Principal Portal</option>
-                                        <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Admin Portal</option>
                                     </>
                                 )}
                             </select>

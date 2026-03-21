@@ -2,9 +2,10 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { useUser } from '../context/UserContext';
+import LeaveTrackingModal from './LeaveTrackingModal';
 import axios from 'axios';
 
-const DashboardHeader = ({ title, onNavigate }) => {
+const DashboardHeader = ({ title, onNavigate, onMenuClick }) => {
     const { theme, toggleTheme } = useTheme();
     const { user } = useUser();
     const navigate = useNavigate();
@@ -12,15 +13,23 @@ const DashboardHeader = ({ title, onNavigate }) => {
     const [isNotifOpen, setIsNotifOpen] = useState(false);
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
+    const [showLeaveModal, setShowLeaveModal] = useState(false);
+    const [leaveTrackingData, setLeaveTrackingData] = useState(null);
     const profileRef = useRef(null);
     const notifRef = useRef(null);
 
     useEffect(() => {
         const fetchNotifications = async () => {
-            const studentId = user?.regdNo || user?.id;
-            if (user?.role === 'Student' && studentId) {
+            const userId = user?.regdNo || user?.id;
+            if (userId) {
                 try {
-                    const res = await axios.get(`http://localhost:5000/api/notifications/student/${studentId}`);
+                    const res = await axios.get(`http://localhost:5000/api/notifications`, {
+                        params: { 
+                            userId, 
+                            roles: [user?.role, user?.assignedRole].filter(Boolean).join(','), 
+                            branch: user?.department || user?.branch 
+                        }
+                    });
                     setNotifications(res.data);
                     setUnreadCount(res.data.filter(n => !n.isRead).length);
                 } catch (err) {
@@ -29,15 +38,36 @@ const DashboardHeader = ({ title, onNavigate }) => {
             }
         };
         fetchNotifications();
+        const interval = setInterval(fetchNotifications, 60000);
+        return () => clearInterval(interval);
     }, [user]);
 
     const handleMarkAsRead = async (notifId) => {
         try {
-            await axios.post(`http://localhost:5000/api/notifications/${notifId}/read`, { regdNo: user?.regdNo || user?.id });
+            await axios.post(`http://localhost:5000/api/notifications/${notifId}/read`, { 
+                userId: user?.regdNo || user?.id 
+            });
             setNotifications(prev => prev.map(n => n._id === notifId ? { ...n, isRead: true } : n));
             setUnreadCount(prev => Math.max(0, prev - 1));
         } catch (error) {
             console.error("Failed to mark notification as read", error);
+        }
+    };
+
+    const handleNotificationClick = async (notif) => {
+        // Mark as read first
+        if (!notif.isRead) handleMarkAsRead(notif._id);
+
+        // If it's a leave notification, fetch the leave and open modal
+        if (notif.leaveId) {
+            try {
+                const res = await axios.get(`http://localhost:5000/api/leaves/${notif.leaveId}`);
+                setLeaveTrackingData(res.data);
+                setShowLeaveModal(true);
+                setIsNotifOpen(false);
+            } catch (err) {
+                console.error('Failed to fetch leave data', err);
+            }
         }
     };
 
@@ -64,10 +94,19 @@ const DashboardHeader = ({ title, onNavigate }) => {
     };
 
     return (
-        <header className="h-16 flex-shrink-0 flex items-center justify-between px-8 bg-white dark:bg-background-dark border-b border-slate-200 dark:border-border-dark relative z-20">
+        <header className="h-16 flex-shrink-0 flex items-center justify-between px-4 sm:px-8 bg-white dark:bg-background-dark border-b border-slate-200 dark:border-border-dark relative z-20">
             {/* ... (search and left side remains same) */}
-            <div className="flex items-center gap-6">
-                <h2 className="text-lg font-bold tracking-tight capitalize text-slate-900 dark:text-white">{title}</h2>
+            <div className="flex items-center gap-3 sm:gap-6">
+                {onMenuClick && (
+                    <button 
+                        onClick={onMenuClick}
+                        className="lg:hidden p-2 -ml-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-surface-dark rounded-lg transition-colors cursor-pointer"
+                        aria-label="Toggle Menu"
+                    >
+                        <span className="material-symbols-outlined">menu</span>
+                    </button>
+                )}
+                <h2 className="text-lg font-bold tracking-tight capitalize text-slate-900 dark:text-white truncate max-w-[150px] sm:max-w-none">{title}</h2>
                 <div className="relative group hidden sm:block">
                     {/* ... Search Input ... */}
                     <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xl">search</span>
@@ -100,27 +139,38 @@ const DashboardHeader = ({ title, onNavigate }) => {
                                 <h3 className="font-bold text-sm dark:text-white">Notifications</h3>
                             </div>
                             <div className="max-h-64 overflow-y-auto custom-scrollbar">
-                                {notifications.length > 0 ? notifications.map((notif) => (
+                                {notifications.length > 0 ? notifications.map((notif) => {
+                                    const isLeaveNotif = !!notif.leaveId;
+                                    const notifIcon = notif.type === 'RESULT_UPLOAD' ? 'grade'
+                                        : isLeaveNotif ? 'description'
+                                        : 'info';
+                                    const notifIconBg = isLeaveNotif ? 'bg-indigo-500/10 text-indigo-500' : 'bg-blue-500/10 text-blue-500';
+
+                                    return (
                                     <div
                                         key={notif._id}
-                                        onClick={() => !notif.isRead && handleMarkAsRead(notif._id)}
-                                        className={`p-3 border-b border-slate-100 dark:border-border-dark/50 transition-colors cursor-pointer last:border-0 ${notif.isRead ? 'bg-white dark:bg-surface-dark' : 'bg-slate-50 dark:bg-background-dark/50'}`}
+                                        onClick={() => handleNotificationClick(notif)}
+                                        className={`p-3 border-b border-slate-100 dark:border-border-dark/50 transition-colors cursor-pointer last:border-0 group ${notif.isRead ? 'bg-white dark:bg-surface-dark' : 'bg-slate-50 dark:bg-background-dark/50'} ${isLeaveNotif ? 'hover:bg-indigo-50 dark:hover:bg-indigo-900/10' : 'hover:bg-slate-100 dark:hover:bg-surface-dark/80'}`}
                                     >
                                         <div className="flex gap-3">
-                                            <div className="size-8 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
-                                                <span className="material-symbols-outlined text-sm">
-                                                    {notif.type === 'RESULT_UPLOAD' ? 'grade' : 'info'}
-                                                </span>
+                                            <div className={`size-8 rounded-full flex items-center justify-center shrink-0 ${notifIconBg}`}>
+                                                <span className="material-symbols-outlined text-sm">{notifIcon}</span>
                                             </div>
-                                            <div>
-                                                <p className="text-xs font-semibold dark:text-slate-200">{notif.title}</p>
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center gap-1.5">
+                                                    <p className="text-xs font-semibold dark:text-slate-200 truncate">{notif.title}</p>
+                                                    {isLeaveNotif && (
+                                                        <span className="material-symbols-outlined text-[11px] text-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity">open_in_new</span>
+                                                    )}
+                                                </div>
                                                 <p className="text-[10px] text-slate-500 mt-0.5">{notif.message}</p>
                                                 <p className="text-[10px] text-slate-400 mt-1">{new Date(notif.date).toLocaleString('en-GB')}</p>
                                             </div>
                                             {!notif.isRead && <div className="size-2 bg-primary rounded-full mt-1 shrink-0"></div>}
                                         </div>
                                     </div>
-                                )) : (
+                                    );
+                                }) : (
                                     <div className="p-4 text-center text-sm text-slate-500">
                                         No notifications yet.
                                     </div>
@@ -130,6 +180,14 @@ const DashboardHeader = ({ title, onNavigate }) => {
                                 <button className="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">View All</button>
                             </div>
                         </div>
+                    )}
+
+                    {/* Leave Tracking Modal */}
+                    {showLeaveModal && leaveTrackingData && (
+                        <LeaveTrackingModal
+                            leave={leaveTrackingData}
+                            onClose={() => { setShowLeaveModal(false); setLeaveTrackingData(null); }}
+                        />
                     )}
                 </div>
 

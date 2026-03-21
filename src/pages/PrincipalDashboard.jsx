@@ -1,19 +1,38 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useUser } from '../context/UserContext';
-import Timetable from '../components/Timetable';
-import StudentPerformance from '../components/StudentPerformance';
-import AIAssistant from '../components/AIAssistant';
 import LeaveApprovals from '../components/LeaveApprovals';
+import StudentPerformance from '../components/StudentPerformance';
+import Timetable from '../components/Timetable';
+import ProfileSettings from '../components/ProfileSettings';
+import AIAssistant from '../components/AIAssistant';
+import DashboardHeader from '../components/DashboardHeader';
+import MessagingHub from './MessagingHub';
+import { X, Check } from 'lucide-react';
 
 const PrincipalDashboard = () => {
-    const [activeSection, setActiveSection] = useState('overview');
     const { user } = useUser();
+    const [activeSection, setActiveSection] = useState('overview');
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+    useEffect(() => {
+        if (user.id && user.role !== 'Principal') {
+            window.location.href = '/login';
+        }
+    }, [user]);
 
     return (
         <div className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-display transition-colors duration-200">
-            <div className="flex h-screen overflow-hidden">
+            <div className="flex h-screen overflow-hidden relative">
+                {/* Mobile Sidebar Overlay */}
+                {isSidebarOpen && (
+                    <div 
+                        className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 md:hidden" 
+                        onClick={() => setIsSidebarOpen(false)}
+                    />
+                )}
+
                 {/* Sidebar Navigation */}
-                <aside className="w-64 flex-shrink-0 bg-white dark:bg-background-dark border-r border-slate-200 dark:border-border-dark flex flex-col">
+                <aside className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 w-64 flex-shrink-0 bg-white dark:bg-background-dark border-r border-slate-200 dark:border-border-dark flex flex-col h-full ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0 md:relative'}`}>
                     <div className="p-6 flex items-center gap-3">
                         <div className="size-10 bg-primary rounded-lg flex items-center justify-center text-white">
                             <span className="material-symbols-outlined">account_balance</span>
@@ -26,21 +45,24 @@ const PrincipalDashboard = () => {
                     <nav className="flex-1 px-4 space-y-2 mt-4 overflow-y-auto custom-scrollbar">
                         <div
                             onClick={() => setActiveSection('overview')}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400 ${activeSection === 'overview' ? 'bg-primary/10 text-primary' : ''}`}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400 ${activeSection === 'overview' ? 'bg-primary text-white shadow-lg shadow-primary/20' : ''}`}
                         >
                             <span className="material-symbols-outlined fill-[1]">analytics</span>
                             <p className="text-sm font-semibold">Institution Analytics</p>
                         </div>
                         <div
                             onClick={() => setActiveSection('timetable')}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400 ${activeSection === 'timetable' ? 'bg-primary/10 text-primary' : ''}`}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400 ${activeSection === 'timetable' ? 'bg-primary text-white shadow-lg shadow-primary/20' : ''}`}
                         >
                             <span className="material-symbols-outlined">calendar_today</span>
                             <p className="text-sm font-medium">Time Table Master</p>
                         </div>
-                        <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400">
-                            <span className="material-symbols-outlined">forum</span>
-                            <p className="text-sm font-medium">Communication Hub</p>
+                        <div
+                            onClick={() => setActiveSection('notice-board')}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400 ${activeSection === 'notice-board' ? 'bg-primary text-white shadow-lg shadow-primary/20' : ''}`}
+                        >
+                            <span className="material-symbols-outlined">campaign</span>
+                            <p className="text-sm font-medium">Notice Board</p>
                         </div>
                         <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400">
                             <span className="material-symbols-outlined">assessment</span>
@@ -48,21 +70,21 @@ const PrincipalDashboard = () => {
                         </div>
                         <div
                             onClick={() => setActiveSection('ai-assistant')}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'ai-assistant' ? 'bg-primary/10 text-primary' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'ai-assistant' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
                         >
                             <span className="material-symbols-outlined">smart_toy</span>
                             <p className="text-sm font-medium">AI Assistant</p>
                         </div>
                         <div
                             onClick={() => setActiveSection('performance')}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'performance' ? 'bg-primary/10 text-primary' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'performance' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
                         >
                             <span className="material-symbols-outlined">bar_chart</span>
                             <p className="text-sm font-medium">Student Performance</p>
                         </div>
                         <div
                             onClick={() => setActiveSection('leaves')}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'leaves' ? 'bg-primary/10 text-primary' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'leaves' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
                         >
                             <span className="material-symbols-outlined">receipt_long</span>
                             <p className="text-sm font-medium">Leave Approvals</p>
@@ -87,8 +109,8 @@ const PrincipalDashboard = () => {
                                     style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuA72mIiUi8Kuy-TGJSnozxpAbOJBI_RQJLU0Ee8hefgRxkM0jdBjoUekPcXfAQ4fiaWpiZJDm1NekyUXmouJiykqw7GI_sU4mh24DuYGafli2RXnWmb55D9KKkrFj3y422Bz_Y-DZsbGeMp0X-hUN-knoT2SXfn275TYussvYYv1WBks4PFPZPgHoPmyoeLAdu8wJCSGSnwfTV5Ob3Qi6G0H_EQ1nzFzJ7Bv2QAloIYiUPUHGSGBmXfncJoWdUIQl1i6hpOpWeZtAE")' }}
                                 ></div>
                                 <div className="flex flex-col overflow-hidden">
-                                    <h1 className="text-white text-sm font-semibold truncate">{user?.name || 'Dr. S. Mohapatra'}</h1>
-                                    <p className="text-[#92a4c9] text-[10px] font-medium uppercase tracking-tight">Principal, GCEK</p>
+                                    <h1 className="text-white text-sm font-semibold truncate">{user?.name}</h1>
+                                    <p className="text-[#92a4c9] text-[10px] font-medium uppercase tracking-tight">{user?.role}, GCEK</p>
                                 </div>
                             </div>
                             <button className="w-full flex items-center justify-center gap-2 rounded-lg py-2 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition-all">
@@ -100,47 +122,29 @@ const PrincipalDashboard = () => {
                 </aside>
 
                 {/* Main Content Area */}
-                <main className="flex-1 flex flex-col overflow-hidden bg-background-light dark:bg-background-dark">
-                    <header className="h-16 flex items-center justify-between px-8 bg-white dark:bg-background-dark border-b border-slate-200 dark:border-border-dark">
-                        <div className="flex items-center gap-6">
-                            <h2 className="text-lg font-bold tracking-tight">Principal & Dean Oversight</h2>
-                            <div className="relative group">
-                                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">search</span>
-                                <input
-                                    className="pl-10 pr-4 py-2 w-80 bg-slate-100 dark:bg-surface-dark border-none rounded-lg text-sm focus:ring-2 focus:ring-primary/50 transition-all outline-none text-slate-200"
-                                    placeholder="Search departments, faculty, audits..."
-                                    type="text"
-                                />
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <div className="flex items-center px-3 py-1 bg-emerald-500/10 text-emerald-500 rounded-full border border-emerald-500/20 text-xs font-semibold">
-                                <span className="size-2 bg-emerald-500 rounded-full animate-pulse mr-2"></span>
-                                System Live
-                            </div>
-                            <div className="h-8 w-px bg-slate-200 dark:border-border-dark mx-2"></div>
-                            <button className="flex items-center gap-2 p-1 pr-3 hover:bg-slate-100 dark:hover:bg-surface-dark rounded-lg transition-colors">
-                                <div className="size-8 bg-primary/20 text-primary rounded-full flex items-center justify-center">
-                                    <span className="material-symbols-outlined text-xl">admin_panel_settings</span>
+                <main className="flex-1 flex flex-col overflow-hidden bg-background-light dark:bg-background-dark relative">
+                    <DashboardHeader
+                        title={activeSection === 'overview' ? 'Principal Oversight' : activeSection.replace('-', ' ')}
+                        onNavigate={setActiveSection}
+                        onMenuClick={() => setIsSidebarOpen(true)}
+                    />
+
+                    <div className="flex-1 overflow-y-auto custom-scrollbar relative bg-background-light dark:bg-background-dark">
+                        <div className="p-4 md:p-8 min-h-full">
+                            {activeSection === 'timetable' ? (
+                                <Timetable />
+                            ) : activeSection === 'performance' ? (
+                                <StudentPerformance />
+                            ) : activeSection === 'leaves' ? (
+                                <LeaveApprovals role="Principal" />
+                            ) : activeSection === 'notice-board' ? (
+                                <MessagingHub />
+                            ) : activeSection === 'ai-assistant' ? (
+
+                                <div className="h-[calc(100vh-8rem)] w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-border-dark shadow-sm">
+                                    <AIAssistant />
                                 </div>
-                                <span className="text-sm font-medium dark:text-slate-100">Super Admin</span>
-                            </button>
-                        </div>
-                    </header>
-
-                    <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-                        {activeSection === 'timetable' ? (
-                            <Timetable />
-                        ) : activeSection === 'performance' ? (
-                            <StudentPerformance />
-                        ) : activeSection === 'leaves' ? (
-                            <LeaveApprovals role="Principal" />
-                        ) : activeSection === 'ai-assistant' ? (
-
-                            <div className="h-full w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-border-dark shadow-sm">
-                                <AIAssistant />
-                            </div>
-                        ) : (
+                            ) : (
                             <>
                                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
                                     <div className="bg-gradient-to-br from-primary/20 to-surface-dark p-8 rounded-2xl border border-primary/30 shadow-xl relative overflow-hidden group">
@@ -242,7 +246,7 @@ const PrincipalDashboard = () => {
                                                             <td className="px-6 py-4">
                                                                 <span className="px-2 py-1 bg-emerald-500/10 text-emerald-500 text-[10px] font-bold rounded">FINALIZED</span>
                                                             </td>
-                                                            <td className="px-6 py-4 text-sm text-slate-400">Oct 24, 2023 • 10:20 AM</td>
+                                                            <td className="px-6 py-4 text-sm text-slate-400">{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} • {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</td>
                                                             <td className="px-6 py-4">
                                                                 <span className="flex items-center gap-1 text-emerald-500 text-sm font-bold">
                                                                     <span className="material-symbols-outlined text-sm">check_circle</span> 0 Conflicts
@@ -332,9 +336,10 @@ const PrincipalDashboard = () => {
                                                     </button>
                                                 </div>
                                                 <button
-                                                    className="w-full py-2 bg-primary text-white text-xs font-bold rounded shadow-lg hover:shadow-primary/20 transition-all"
+                                                    onClick={() => setActiveSection('groups')}
+                                                    className="w-full py-2 bg-primary text-white text-xs font-bold rounded shadow-lg hover:shadow-primary/20 transition-all font-display"
                                                 >
-                                                    Launch Communication Group
+                                                    Go to Notice Board
                                                 </button>
                                             </div>
                                             <div className="flex-1 space-y-4 overflow-y-auto custom-scrollbar pr-2">
@@ -363,6 +368,7 @@ const PrincipalDashboard = () => {
                                 </div>
                             </>
                         )}
+                        </div>
                     </div>
                 </main>
             </div>

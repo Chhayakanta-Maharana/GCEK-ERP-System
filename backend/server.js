@@ -4,8 +4,11 @@ const dotenv = require("dotenv");
 const cors = require("cors");
 const session = require("express-session");
 const passport = require("passport");
+const dns = require("dns");
 
 dotenv.config();
+// Use public DNS servers so SRV lookups work reliably even if local DNS blocks them
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 require("./config/passport");
 
@@ -46,6 +49,7 @@ app.use("/api/result", require("./routes/resultRoutes"));
 app.use("/api/feedback", require("./routes/feedbackRoutes"));
 app.use("/api/notifications", require("./routes/notificationRoutes"));
 app.use("/api/leaves", require("./routes/leaveRoutes"));
+app.use("/api/notices", require("./routes/noticeRoutes"));
 
 // Serve uploaded documents natively via express
 const path = require('path');

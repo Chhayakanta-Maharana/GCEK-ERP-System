@@ -17,8 +17,8 @@ const feedbackFormSchema = new mongoose.Schema({
         type: String
     },
     questions: [{
-        type: String,
-        required: true
+        text: { type: String, required: true },
+        type: { type: String, default: 'rating' }
     }],
     status: {
         type: String,

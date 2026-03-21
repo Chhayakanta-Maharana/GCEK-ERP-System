@@ -1,20 +1,21 @@
 const mongoose = require('mongoose');
 
 const LeaveApplicationSchema = new mongoose.Schema({
-    studentRegdNo: { type: String, required: true },
-    studentName: { type: String, required: true },
+    applicantId: { type: String, required: true }, // regdNo for students, _id for faculty
+    applicantName: { type: String, required: true },
+    applicantRole: { type: String, required: true, enum: ['Student', 'Faculty'], default: 'Student' },
     branch: { type: String, required: true },
-    semester: { type: String }, // Good for context if needed
+    semester: { type: String }, // Optional for faculty
     startDate: { type: Date, required: true },
     endDate: { type: Date, required: true },
     durationDays: { type: Number, required: true },
-    category: { type: String, required: true, enum: ['no', 'yes'] }, // matches personal/casual and medical grounds from UI
+    category: { type: String, required: true, enum: ['no', 'yes', 'official'] }, // matches personal/casual, medical, and official
     specialRecognition: { type: String, default: 'none' },
     purpose: { type: String, required: true, maxlength: 200 },
     documentUrl: { type: String, required: true }, // URL path to uploaded PDF
     status: {
         type: String,
-        enum: ['Pending_HOD', 'Pending_Dean', 'Pending_Principal', 'Approved', 'Rejected'],
+        enum: ['Pending_HOD', 'Pending_Dean', 'Pending_Registrar', 'Pending_Principal', 'Approved', 'Rejected'],
         default: 'Pending_HOD'
     },
     rejectionReason: { type: String },

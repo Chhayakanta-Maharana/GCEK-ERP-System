@@ -1,47 +1,38 @@
 const Notification = require('../models/Notification');
 const Student = require('../models/Student');
 
-exports.getStudentNotifications = async (req, res) => {
+exports.getNotifications = async (req, res) => {
     try {
-        const { regdNo } = req.params;
+        const { userId, role, roles, branch } = req.query;
 
-        // Fetch student details to get their semester and branch
-        const student = await Student.findOne({ regdNo });
-        if (!student) {
-            return res.status(404).json({ message: "Student not found" });
+        if (!userId) {
+            return res.status(400).json({ message: "User ID is required" });
         }
 
-        // Logic to fetch relevant notifications
-        // 1. Where recipient is student's regdNo
-        // 2. Where recipient is 'all', and branch/semester match, or are 'all'
+        const roleList = roles ? roles.split(',') : (role ? [role] : []);
 
-        let semesterQuery = 'all';
-        if (student.semester) {
-            semesterQuery = student.semester;
-        }
-
-        const notifications = await Notification.find({
+        const query = {
             $or: [
-                { recipient: regdNo },
+                { recipient: userId },
+                { recipient: { $in: roleList } },
                 {
                     recipient: 'all',
-                    branch: { $in: ['all', student.branch] },
-                    semester: { $in: ['all', semesterQuery] }
+                    branch: { $in: ['all', branch || 'all'] }
                 }
             ]
-        }).sort({ date: -1 }).limit(50); // Fetch latest 50 notifications
+        };
 
-        // Add 'isRead' field for the frontend
+        const notifications = await Notification.find(query).sort({ date: -1 }).limit(50);
+
         const notificationsWithReadStatus = notifications.map(notif => {
             const notifObj = notif.toObject();
-            notifObj.isRead = notif.readBy.includes(regdNo);
+            notifObj.isRead = notif.readBy.includes(userId);
             return notifObj;
         });
 
         res.status(200).json(notificationsWithReadStatus);
-
     } catch (error) {
-        console.error("Get Student Notifications Error:", error);
+        console.error("Get Notifications Error:", error);
         res.status(500).json({ message: "Server error", error: error.message });
     }
 };
@@ -49,10 +40,10 @@ exports.getStudentNotifications = async (req, res) => {
 exports.markAsRead = async (req, res) => {
     try {
         const { notificationId } = req.params;
-        const { regdNo } = req.body;
+        const { userId } = req.body;
 
-        if (!regdNo) {
-            return res.status(400).json({ message: "Student registration number is required" });
+        if (!userId) {
+            return res.status(400).json({ message: "User ID is required" });
         }
 
         const notification = await Notification.findById(notificationId);
@@ -60,8 +51,8 @@ exports.markAsRead = async (req, res) => {
             return res.status(404).json({ message: "Notification not found" });
         }
 
-        if (!notification.readBy.includes(regdNo)) {
-            notification.readBy.push(regdNo);
+        if (!notification.readBy.includes(userId)) {
+            notification.readBy.push(userId);
             await notification.save();
         }
 

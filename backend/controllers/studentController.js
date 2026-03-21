@@ -104,10 +104,33 @@ exports.getStudentsByClass = async (req, res) => {
     try {
         const { branch, semester, section } = req.query;
 
-        let query = {};
+        const query = {};
         if (branch) query.branch = branch;
-        if (semester) query.semester = semester;
         if (section) query.section = section;
+
+        if (semester) {
+            const sem = semester.trim();
+            const semVariants = [sem];
+
+            // Accept either "5th" or "5th Sem" (and vice-versa)
+            if (!/\bsem\b$/i.test(sem)) {
+                semVariants.push(`${sem} Sem`);
+            } else {
+                semVariants.push(sem.replace(/\s*sem$/i, '').trim());
+            }
+
+            // If semester includes digits, match any value containing that digit (e.g. "5" or "5th").
+            const digitMatch = sem.match(/\d+/);
+            if (digitMatch) {
+                const digit = digitMatch[0];
+                semVariants.push(new RegExp(`\\b${digit}\\b`, 'i'));
+            }
+
+            // Also allow substring matches so things like "Semester 5" still work.
+            semVariants.push(new RegExp(sem.replace(/\s+/g, '.*'), 'i'));
+
+            query.semester = { $in: semVariants };
+        }
 
         const students = await Student.find(query).sort({ regdNo: 1 });
         res.status(200).json(students);

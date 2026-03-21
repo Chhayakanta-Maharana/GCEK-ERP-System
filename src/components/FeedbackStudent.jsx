@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Send, CheckCircle } from 'lucide-react';
+import { Send, CheckCircle, Star } from 'lucide-react';
 import axios from 'axios';
 import { useUser } from '../context/UserContext';
 
@@ -104,23 +104,28 @@ const FeedbackStudent = () => {
                 </div>
 
                 <div className="space-y-8">
-                    {formDetails.questions && formDetails.questions.map((qText, idx) => (
+                    {formDetails.questions && formDetails.questions.map((q, idx) => {
+                        const isObject = typeof q === 'object' && q !== null;
+                        const qText = isObject ? q.text : q;
+                        const qType = isObject ? q.type : (qText.toLowerCase().includes('rate') || qText.toLowerCase().includes('rating') ? 'rating' : 'text');
+
+                        return (
                         <div key={idx}>
                             <p className="font-semibold text-sm mb-3 dark:text-slate-200">{idx + 1}. {qText}</p>
-                            {/* Simple text area for all for now, or check generic keywords to show rating */}
-                            {qText.toLowerCase().includes('rate') ? (
-                                <div className="flex gap-4">
+                            {qType === 'rating' ? (
+                                <div className="flex gap-2">
                                     {[1, 2, 3, 4, 5].map(rating => (
-                                        <label key={rating} className="flex flex-col items-center gap-1 cursor-pointer">
-                                            <input
-                                                type="radio"
-                                                name={`q-${idx}`}
-                                                value={rating}
-                                                className="w-4 h-4 text-primary focus:ring-primary dark:bg-surface-dark border-slate-300 dark:border-border-dark"
-                                                onChange={() => setResponses({ ...responses, [qText]: rating })}
+                                        <button
+                                            key={rating}
+                                            onClick={() => setResponses({ ...responses, [qText]: rating })}
+                                            className="focus:outline-none"
+                                            title={`Rate ${rating} stars`}
+                                        >
+                                            <Star
+                                                size={32}
+                                                className={`transition-colors duration-200 ${responses[qText] >= rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300 dark:text-slate-600 hover:text-amber-200'}`}
                                             />
-                                            <span className="text-xs text-slate-500">{rating}</span>
-                                        </label>
+                                        </button>
                                     ))}
                                 </div>
                             ) : (
@@ -132,7 +137,8 @@ const FeedbackStudent = () => {
                                 ></textarea>
                             )}
                         </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 <div className="flex justify-between items-center mt-10 pt-6 border-t border-slate-200 dark:border-border-dark">

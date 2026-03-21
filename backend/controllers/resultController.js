@@ -34,7 +34,7 @@ exports.uploadResult = async (req, res) => {
             // Trigger notification
             try {
                 const notif = new Notification({
-                    recipient: 'all',
+                    recipient: 'Student',
                     title: `Result Updated: ${subject}`,
                     message: `Marks for ${examType} have been updated.`,
                     type: 'RESULT_UPLOAD',
@@ -65,7 +65,7 @@ exports.uploadResult = async (req, res) => {
             // Trigger notification
             try {
                 const notif = new Notification({
-                    recipient: 'all',
+                    recipient: 'Student',
                     title: `New Result: ${subject}`,
                     message: `Marks for ${examType} have been published.`,
                     type: 'RESULT_UPLOAD',
