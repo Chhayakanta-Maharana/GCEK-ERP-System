@@ -51,22 +51,36 @@ const Timetable = () => {
     const isHodOrDean = user?.accessInfo?.tier && ['Hod Portal', 'Dean Portal', 'Principal Portal'].includes(user.accessInfo.tier);
     const userRole = user?.role || "";
 
-    useEffect(() => {
-        const deptMap = {
-            "Computer Science & Engineering": "CSE",
-            "Electronics & Communication": "ECE",
-            "Mechanical Engineering": "ME",
-            "Electrical Engineering": "EE",
-            "Civil Engineering": "CE",
-            "Mining Engineering": "MinE",
-            "CSE": "CSE",
-            "ECE": "ECE",
-            "ME": "ME",
-            "EE": "EE",
-            "CE": "CE",
-            "MinE": "MinE"
-        };
+    // Faculty with TimeTable Management assignment: branch-scoped editor
+    // They can only view/edit their OWN department's timetable
+    const deptMap = {
+        "Computer Science & Engineering": "CSE",
+        "Electronics & Communication": "ECE",
+        "Mechanical Engineering": "ME",
+        "Electrical Engineering": "EE",
+        "Civil Engineering": "CE",
+        "Mining Engineering": "MinE",
+        "CSE": "CSE",
+        "ECE": "ECE",
+        "ME": "ME",
+        "EE": "EE",
+        "CE": "CE",
+        "MinE": "MinE",
+        "Basic Science and Humanities": "BSH",
+        "BSH": "BSH"
+    };
 
+    const isFacultyTimetableManager = (
+        (user?.role === 'Faculty' || user?.role === 'HOD') &&
+        user?.assignedRole === 'TimeTable Management'
+    );
+
+    // Dean and Principal have full cross-branch access; Faculty restricted to their own branch
+    const isDeanOrPrincipal = user?.role === 'Dean' || user?.role === 'Principal';
+    const isBranchScopedEditor = isFacultyTimetableManager && !isDeanOrPrincipal;
+    const userBranch = deptMap[user?.department] || null;
+
+    useEffect(() => {
         if (isHodOrDean || user?.role === 'Faculty' || user?.accessInfo?.tier === 'Faculty Portal') {
             if (user?.department && deptMap[user.department]) {
                 setSelectedBranch(deptMap[user.department]);
@@ -74,8 +88,8 @@ const Timetable = () => {
         } else if (user?.accessInfo?.tier === 'Student Portal') {
             const roleParts = user.role ? user.role.split(',') : [];
             if (roleParts.length > 1) {
-                const userBranch = roleParts[1].trim();
-                if (deptMap[userBranch]) setSelectedBranch(deptMap[userBranch]);
+                const userBranchPart = roleParts[1].trim();
+                if (deptMap[userBranchPart]) setSelectedBranch(deptMap[userBranchPart]);
             }
             if (user.semester) setSelectedSemester(user.semester);
         }
@@ -250,7 +264,15 @@ const Timetable = () => {
         setSchedule(newSchedule);
     };
 
-    const canEdit = user?.assignedRole === 'TimeTable Management' || user?.role === 'TimeTable Management';
+    // canEdit: user has permission AND (is not branch-scoped, OR is on their own branch, OR their branch couldn't be determined)
+    const hasEditPermission = user?.assignedRole === 'TimeTable Management' || user?.role === 'TimeTable Management';
+    const canEdit = hasEditPermission && (
+        !isBranchScopedEditor ||           // Dean/Principal: always allowed
+        !userBranch ||                     // department not resolved: allow rather than silently block
+        selectedBranch === userBranch      // Faculty/HOD: only their own branch
+    );
+    // canChangeBranch: branch-scoped faculty/HOD cannot change their branch
+    const canChangeBranch = canChangeFilters && !isBranchScopedEditor;
 
     // Slot Management Logic
     const handleSlotUpdate = (id, field, value) => {
@@ -291,21 +313,36 @@ const Timetable = () => {
                     <p className="text-sm text-gray-500 dark:text-gray-400">View and manage academic schedules</p>
                 </div>
 
+                {/* Branch restriction notice for scoped timetable managers */}
+                {isBranchScopedEditor && (
+                    <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-700/40 rounded-lg text-amber-700 dark:text-amber-400 text-xs font-medium">
+                        <span className="material-symbols-outlined text-sm">lock</span>
+                        <span>Access limited to <strong>{userBranch}</strong> branch only</span>
+                    </div>
+                )}
+
                 {/* Filters */}
                 <div className="flex flex-wrap gap-2 items-center">
-                    {/* Branch - Locked for Students */}
+                    {/* Branch - Locked for Students and branch-scoped editors */}
                     <select
                         value={selectedBranch}
                         onChange={(e) => setSelectedBranch(e.target.value)}
-                        disabled={!canChangeFilters}
-                        className={`px-3 py-2 rounded-lg bg-gray-100 dark:bg-white/5 border-none text-sm text-gray-900 dark:text-white ${!canChangeFilters ? 'opacity-70 cursor-not-allowed' : ''}`}
+                        disabled={!canChangeBranch}
+                        className={`px-3 py-2 rounded-lg bg-gray-100 dark:bg-white/5 border-none text-sm text-gray-900 dark:text-white ${!canChangeBranch ? 'opacity-70 cursor-not-allowed' : ''}`}
                     >
-                        <option value="CSE" className="bg-white text-gray-900 dark:bg-[#0F1419] dark:text-white">CSE</option>
-                        <option value="ECE" className="bg-white text-gray-900 dark:bg-[#0F1419] dark:text-white">ECE</option>
-                        <option value="ME" className="bg-white text-gray-900 dark:bg-[#0F1419] dark:text-white">ME</option>
-                        <option value="EE" className="bg-white text-gray-900 dark:bg-[#0F1419] dark:text-white">EE</option>
-                        <option value="CE" className="bg-white text-gray-900 dark:bg-[#0F1419] dark:text-white">CE</option>
-                        <option value="MinE" className="bg-white text-gray-900 dark:bg-[#0F1419] dark:text-white">MinE</option>
+                        {isBranchScopedEditor && userBranch ? (
+                            // Locked users only see their own branch
+                            <option value={userBranch} className="bg-white text-gray-900 dark:bg-[#0F1419] dark:text-white">{userBranch}</option>
+                        ) : (
+                            <>
+                                <option value="CSE" className="bg-white text-gray-900 dark:bg-[#0F1419] dark:text-white">CSE</option>
+                                <option value="ECE" className="bg-white text-gray-900 dark:bg-[#0F1419] dark:text-white">ECE</option>
+                                <option value="ME" className="bg-white text-gray-900 dark:bg-[#0F1419] dark:text-white">ME</option>
+                                <option value="EE" className="bg-white text-gray-900 dark:bg-[#0F1419] dark:text-white">EE</option>
+                                <option value="CE" className="bg-white text-gray-900 dark:bg-[#0F1419] dark:text-white">CE</option>
+                                <option value="MinE" className="bg-white text-gray-900 dark:bg-[#0F1419] dark:text-white">MinE</option>
+                            </>
+                        )}
                     </select>
 
                     <select

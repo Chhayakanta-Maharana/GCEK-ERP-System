@@ -3,6 +3,7 @@ const router = express.Router();
 const attendanceController = require('../controllers/attendanceController');
 
 router.post('/mark', attendanceController.markAttendance);
+router.post('/ensure', attendanceController.ensureAttendanceForDay);
 router.get('/stats', attendanceController.getAttendanceStats);
 router.get('/student/:regdNo', attendanceController.getStudentAttendance);
 router.get('/export', attendanceController.exportAttendance);

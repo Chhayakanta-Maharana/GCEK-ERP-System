@@ -15,7 +15,7 @@ exports.createForm = async (req, res) => {
             facultyBranch,
             title,
             description,
-            questions: questions.filter(q => q.trim() !== '') // Remove empty questions
+            questions: questions.filter(q => q.text && q.text.trim() !== '')
         });
 
         await form.save();
@@ -60,6 +60,27 @@ exports.getFacultyForms = async (req, res) => {
         res.status(200).json(formsWithCounts);
     } catch (error) {
         console.error('Error fetching faculty forms:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// Get all forms for a branch (HOD)
+exports.getBranchForms = async (req, res) => {
+    try {
+        const { branch } = req.params;
+        const forms = await FeedbackForm.find({ facultyBranch: branch }).sort({ createdAt: -1 });
+
+        const formsWithCounts = await Promise.all(forms.map(async (form) => {
+            const count = await FeedbackResponse.countDocuments({ formId: form._id });
+            return {
+                ...form._doc,
+                responseCount: count
+            };
+        }));
+
+        res.status(200).json(formsWithCounts);
+    } catch (error) {
+        console.error('Error fetching branch forms:', error);
         res.status(500).json({ message: 'Server error' });
     }
 };
@@ -159,13 +180,23 @@ exports.deleteSubmission = async (req, res) => {
     }
 };
 
-// Delete a feedback form (Faculty)
+// Delete a feedback form (HOD or Creator)
 exports.deleteForm = async (req, res) => {
     try {
         const { formId } = req.params;
-        const form = await FeedbackForm.findByIdAndDelete(formId);
+        const { role, assignedRole, userId } = req.query;
 
+        const isHOD = role === 'HOD' || (assignedRole && assignedRole.includes('HOD'));
+        
+        const form = await FeedbackForm.findById(formId);
         if (!form) return res.status(404).json({ message: 'Form not found' });
+
+        // Allow if HOD OR if the user is the creator
+        if (!isHOD && form.facultyId !== userId) {
+            return res.status(403).json({ message: 'Access denied: Only HOD or the creator can delete this form' });
+        }
+
+        await FeedbackForm.findByIdAndDelete(formId);
 
         // Also delete associated responses
         await FeedbackResponse.deleteMany({ formId });

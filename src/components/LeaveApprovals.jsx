@@ -64,12 +64,15 @@ const LeaveApprovals = ({ role }) => {
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
                         <div>
                             <h4 className="font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
-                                {leave.studentName}
+                                {leave.applicantName}
                                 <span className="text-xs font-normal px-2 py-0.5 bg-slate-100 dark:bg-background-dark text-slate-500 rounded-md">
-                                    {leave.studentRegdNo}
+                                    {leave.applicantId}
+                                </span>
+                                <span className="text-[10px] font-bold px-2 py-0.5 bg-primary/10 text-primary rounded-md uppercase">
+                                    {leave.applicantRole}
                                 </span>
                             </h4>
-                            <p className="text-sm text-slate-500">{leave.branch} • {leave.semester}</p>
+                            <p className="text-sm text-slate-500">{leave.branch} {leave.semester && leave.semester !== 'N/A' ? `• ${leave.semester}` : ''}</p>
                         </div>
                         <div className="flex gap-2">
                             <span className="text-sm font-bold bg-primary/10 text-primary px-3 py-1 rounded-full">
@@ -88,8 +91,21 @@ const LeaveApprovals = ({ role }) => {
                         <div className="bg-slate-50 dark:bg-background-dark p-3 rounded-lg">
                             <span className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Category</span>
                             <span className="text-slate-900 dark:text-slate-200 font-medium">
-                                {leave.category === 'yes' ? 'Medical Grounds' : 'Personal / Casual'}
-                                {leave.specialRecognition !== 'none' && ` • ${leave.specialRecognition}`}
+                                {leave.category === 'yes' ? 'Medical Grounds' : 
+                                 leave.category === 'official' ? 'Official Leave' : 'Personal / Casual'}
+                                {leave.specialRecognition !== 'none' && (
+                                    <>
+                                        {' • '}
+                                        {leave.specialRecognition === 'sick' ? 'Sick Leave (SL)' :
+                                         leave.specialRecognition === 'annual' ? 'Annual Leave' :
+                                         leave.specialRecognition === 'emergency' ? 'Emergency Leave' :
+                                         leave.specialRecognition === 'institutional_duty' ? 'Institutional Duty' :
+                                         leave.specialRecognition === 'ncc' ? 'National Cadet Corps (NCC)' :
+                                         leave.specialRecognition === 'sports' ? 'University Sports Representation' :
+                                         leave.specialRecognition === 'others' ? (leave.applicantRole === 'Faculty' ? 'Others' : 'Institutional Duty') : 
+                                         leave.specialRecognition}
+                                    </>
+                                )}
                             </span>
                         </div>
                     </div>

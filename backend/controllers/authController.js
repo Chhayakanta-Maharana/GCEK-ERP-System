@@ -1,4 +1,5 @@
 const User = require("../models/User");
+const Student = require("../models/Student");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const sendEmail = require("../utils/sendEmail");
@@ -147,6 +148,22 @@ exports.verifyOtp = async (req, res) => {
     user.isLoggedIn = true;
     user.lastLogin = new Date();
 
+    // Auto-link regdNo if student and missing
+    if (user.role === 'Student' && !user.regdNo) {
+      try {
+        const studentDetail = await Student.findOne({ 
+          name: { $regex: new RegExp(`^${user.fullName}$`, 'i') } 
+        });
+        if (studentDetail) {
+          user.regdNo = studentDetail.regdNo;
+          if (!user.department) user.department = studentDetail.branch;
+          if (!user.semester) user.semester = studentDetail.semester;
+        }
+      } catch (err) {
+        console.error("Error auto-linking student during OTP verify:", err);
+      }
+    }
+
     await user.save();
 
     const token = jwt.sign(
@@ -161,10 +178,16 @@ exports.verifyOtp = async (req, res) => {
       role: user.role,
       id: user._id,
       name: user.fullName,
+      email: user.email,
+      regdNo: user.regdNo,
       assignedRole: user.assignedRole,
       department: user.department,
       semester: user.semester,
       teachingAssignments: user.teachingAssignments,
+      phone: user.phone,
+      bio: user.bio,
+      profileImage: user.profileImage,
+      regdNo: user.regdNo,
     });
 
   } catch (error) {
@@ -187,7 +210,24 @@ exports.googleCallback = async (req, res) => {
 
     // Redirect to the frontend success handler page with params
     const teachingData = encodeURIComponent(JSON.stringify(user.teachingAssignments || []));
-    const redirectUrl = `http://localhost:5173/oauth-success?token=${token}&id=${user._id}&role=${user.role}&name=${encodeURIComponent(user.fullName)}&assignedRole=${encodeURIComponent(user.assignedRole || '')}&department=${encodeURIComponent(user.department || '')}&teachingAssignments=${teachingData}`;
+    // Auto-link regdNo if student and missing
+    if (user.role === 'Student' && !user.regdNo) {
+      try {
+        const studentDetail = await Student.findOne({ 
+          name: { $regex: new RegExp(`^${user.fullName}$`, 'i') } 
+        });
+        if (studentDetail) {
+          user.regdNo = studentDetail.regdNo;
+          if (!user.department) user.department = studentDetail.branch;
+          if (!user.semester) user.semester = studentDetail.semester;
+          await user.save();
+        }
+      } catch (err) {
+        console.error("Error auto-linking student during OAuth:", err);
+      }
+    }
+
+    const redirectUrl = `http://localhost:5173/oauth-success?token=${token}&role=${user.role}&id=${user._id}&name=${encodeURIComponent(user.fullName)}&email=${user.email}&regdNo=${user.regdNo || ''}&assignedRole=${encodeURIComponent(user.assignedRole || 'None')}&department=${encodeURIComponent(user.department || '')}&teachingAssignments=${teachingData}`;
     res.redirect(redirectUrl);
 
   } catch (error) {

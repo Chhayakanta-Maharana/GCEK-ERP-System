@@ -41,8 +41,7 @@ const SignIn = () => {
                 "Faculty Portal": "Faculty",
                 "Dean Portal": "Dean",
                 "Hod Portal": "HOD",
-                "Principal Portal": "Principal",
-                "Admin Portal": "Admin"
+                "Principal Portal": "Principal"
             };
 
             const backendRole = roleMap[accessTier];
@@ -181,7 +180,6 @@ const SignIn = () => {
                                 <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Dean Portal</option>
                                 <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Hod Portal</option>
                                 <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Principal Portal</option>
-                                <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Admin Portal</option>
                             </select>
                         </div>
 

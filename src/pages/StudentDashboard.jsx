@@ -78,7 +78,7 @@ const DashboardOverview = ({ user, onNavigate }) => {
                             </div>
                             <div>
                                 <p className="text-sm text-slate-500 dark:text-slate-400">CGPA</p>
-                                <p className="text-xl font-bold dark:text-white">8.4</p>
+                                <p className="text-xl font-bold dark:text-white">N/A</p>
                             </div>
                         </div>
                         <div className="bg-white dark:bg-surface-dark p-6 rounded-xl border border-slate-200 dark:border-border-dark flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow">
@@ -87,7 +87,7 @@ const DashboardOverview = ({ user, onNavigate }) => {
                             </div>
                             <div>
                                 <p className="text-sm text-slate-500 dark:text-slate-400">Assignments</p>
-                                <p className="text-xl font-bold dark:text-white">12/15</p>
+                                <p className="text-xl font-bold dark:text-white">N/A</p>
                             </div>
                         </div>
                     </div>
@@ -117,6 +117,7 @@ const DashboardOverview = ({ user, onNavigate }) => {
 
 const StudentDashboard = () => {
     const [activeTab, setActiveTab] = useState('overview');
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const { user } = useUser();
 
     const renderContent = () => {
@@ -137,20 +138,26 @@ const StudentDashboard = () => {
 
     return (
         <div className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-display transition-colors duration-200 h-screen w-full overflow-hidden flex">
-            <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
+            <Sidebar 
+                activeTab={activeTab} 
+                onTabChange={(tab) => {
+                    setActiveTab(tab);
+                    setIsSidebarOpen(false); // Close sidebar on mobile when tab changes
+                }} 
+                isOpen={isSidebarOpen}
+                onClose={() => setIsSidebarOpen(false)}
+            />
 
             <div className="flex-1 flex flex-col h-full overflow-hidden relative">
                 <DashboardHeader
                     title={activeTab.replace('-', ' ')}
                     onNavigate={setActiveTab}
+                    onMenuClick={() => setIsSidebarOpen(true)}
                 />
 
-                <main className="flex-1 overflow-hidden relative">
-                    {/* Added padding via inner div to keep scrollbar on the edge */}
-                    <div className="h-full w-full overflow-y-auto custom-scrollbar">
-                        <div className="p-8 h-full">
-                            {renderContent()}
-                        </div>
+                <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-background-light dark:bg-background-dark">
+                    <div className="p-4 md:p-8 min-h-full">
+                        {renderContent()}
                     </div>
                 </main>
             </div>

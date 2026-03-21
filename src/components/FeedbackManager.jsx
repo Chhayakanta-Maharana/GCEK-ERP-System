@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Send, Download, BarChart2, Edit } from 'lucide-react';
+import { Plus, Trash2, Send, Download, BarChart2, Star } from 'lucide-react';
 import axios from 'axios';
 import { useUser } from '../context/UserContext';
 import jsPDF from 'jspdf';
@@ -19,9 +19,12 @@ const FeedbackManager = () => {
         const fetchForms = async () => {
             if (!user) return;
             try {
-                // Determine faculty branch, default to CSE if not set
                 const branch = user.department ? user.department.split(' ')[0] : 'CSE';
-                const res = await axios.get(`http://localhost:5000/api/feedback/faculty/${user.id || 'faculty-1'}`);
+                const isHOD = user.role === 'HOD' || user?.assignedRole?.includes('HOD');
+                const url = isHOD
+                    ? `http://localhost:5000/api/feedback/branch/${branch}`
+                    : `http://localhost:5000/api/feedback/faculty/${user.id || 'faculty-1'}`;
+                const res = await axios.get(url);
                 setForms(res.data);
             } catch (error) {
                 console.error("Error fetching faculty forms:", error);
@@ -63,8 +66,10 @@ const FeedbackManager = () => {
             setLoading(true);
             const branch = user?.department ? user.department.split(' ')[0] : 'CSE';
 
-            // Map questions to just text string
-            const questionData = currentForm.questions.map(q => q.text);
+            const questionData = currentForm.questions.map(q => ({
+                text: q.text,
+                type: q.type || 'rating'
+            }));
 
             const payload = {
                 facultyId: user?.id || 'faculty-1',
@@ -85,6 +90,8 @@ const FeedbackManager = () => {
             setCurrentForm({ title: '', description: '', questions: [] });
         } catch (error) {
             console.error("Error saving form:", error);
+            const msg = error.response?.data?.message || "Failed to save form. Check server connection.";
+            alert(`Error: ${msg}`);
         } finally {
             setLoading(false);
         }
@@ -110,7 +117,13 @@ const FeedbackManager = () => {
         }
         try {
             setLoading(true);
-            await axios.delete(`http://localhost:5000/api/feedback/${formId}`);
+            await axios.delete(`http://localhost:5000/api/feedback/${formId}`, {
+                params: {
+                    role: user?.role,
+                    assignedRole: user?.assignedRole,
+                    userId: user?.id || user?.regdNo
+                }
+            });
             setForms(forms.filter(f => f._id !== formId));
             if (selectedForm && selectedForm._id === formId) {
                 setActiveView('list');
@@ -131,19 +144,30 @@ const FeedbackManager = () => {
             // Calculate averages or just display responses
             // Let's aggregate answers per question
             const aggregated = form.questions.map(q => {
-                const answers = res.data.map(resp => resp.answers.find(a => a.question === q)?.answer).filter(a => a);
-                // Simple text display for now, or calculate avg if numeric
+                const qText = typeof q === 'string' ? q : q.text;
+                const qType = typeof q === 'string' ? 'text' : q.type;
+                
+                const answers = res.data.map(resp => resp.answers.find(a => a.question === qText)?.answer).filter(a => a);
                 let avg = 'N/A';
+                let type = qType;
+                let distribution = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+                
                 if (answers.length > 0) {
-                    const numericAnswers = answers.map(Number).filter(n => !isNaN(n));
-                    if (numericAnswers.length > 0) {
-                        avg = (numericAnswers.reduce((a, b) => a + b, 0) / numericAnswers.length).toFixed(1) + '/5';
+                    const numericAnswers = answers.map(Number).filter(n => !isNaN(n) && n >= 1 && n <= 5);
+                    if (qType === 'rating') {
+                        type = 'rating';
+                        if (numericAnswers.length > 0) {
+                            avg = (numericAnswers.reduce((a, b) => a + b, 0) / numericAnswers.length).toFixed(1);
+                            numericAnswers.forEach(n => {
+                                distribution[n] = (distribution[n] || 0) + 1;
+                            });
+                        }
                     } else {
-                        // Show a preview of recent text answer
-                        avg = answers[0].substring(0, 30) + '...';
+                        avg = answers[0] ? (answers[0].substring(0, 50) + (answers[0].length > 50 ? '...' : '')) : 'N/A';
                     }
                 }
-                return { q, avg, allAnswers: answers };
+                const totalNumeric = distribution[1] + distribution[2] + distribution[3] + distribution[4] + distribution[5];
+                return { q: qText, avg, type, distribution, allAnswers: answers, totalNumeric };
             });
             setResults(aggregated);
             setActiveView('results');
@@ -211,7 +235,7 @@ const FeedbackManager = () => {
                                             value={q.type}
                                             onChange={e => handleQuestionTypeChange(q.id, e.target.value)}
                                         >
-                                            <option value="rating">Rating (1-5)</option>
+                                            <option value="rating">Star Rating (1-5)</option>
                                             <option value="text">Short Answer</option>
                                             <option value="paragraph">Paragraph</option>
                                         </select>
@@ -273,12 +297,43 @@ const FeedbackManager = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {results.map((res, i) => (
-                            <div key={i} className="p-5 border border-slate-200 dark:border-border-dark rounded-xl">
+                            <div key={i} className="p-5 bg-white dark:bg-surface-dark border border-slate-200 dark:border-border-dark rounded-xl shadow-sm">
                                 <h4 className="font-semibold text-sm mb-4 dark:text-white">{res.q}</h4>
-                                <div className="flex items-center gap-4">
-                                    <div className="text-3xl font-bold text-primary">{res.avg}</div>
-                                    <div className="text-xs text-slate-500">Average Rating from all anonymous respondents</div>
-                                </div>
+                                {res.type === 'rating' ? (
+                                    <>
+                                        <div className="flex items-end gap-3 mb-6">
+                                            <div className="text-4xl font-bold text-primary">{res.avg}</div>
+                                            <div className="flex pb-1 gap-0.5">
+                                                {[1, 2, 3, 4, 5].map(star => (
+                                                    <Star key={star} size={16} className={star <= Math.round(res.avg) ? "fill-amber-400 text-amber-400" : "text-slate-200 dark:text-slate-700"} />
+                                                ))}
+                                            </div>
+                                            <div className="text-xs text-slate-500 pb-1 ml-auto">{res.totalNumeric} ratings</div>
+                                        </div>
+                                        <div className="space-y-2">
+                                            {[5, 4, 3, 2, 1].map(star => {
+                                                const count = res.distribution[star] || 0;
+                                                const percentage = res.totalNumeric ? (count / res.totalNumeric) * 100 : 0;
+                                                return (
+                                                    <div key={star} className="flex items-center gap-2 text-xs">
+                                                        <span className="w-2 font-medium text-slate-600 dark:text-slate-400">{star}</span>
+                                                        <Star size={10} className="fill-slate-400 text-slate-400" />
+                                                        <div className="flex-1 h-1.5 bg-slate-100 dark:bg-background-dark rounded-full overflow-hidden">
+                                                            <div className="h-full bg-amber-400 rounded-full" style={{ width: `${percentage}%` }}></div>
+                                                        </div>
+                                                        <span className="w-6 text-right text-slate-500">{count}</span>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </>
+                                ) : (
+                                    <div className="flex items-center gap-4">
+                                        <div className="text-base text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-background-dark p-3 rounded-lg w-full border border-slate-100 dark:border-border-dark italic">
+                                            "{res.avg}"
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         ))}
                     </div>

@@ -40,7 +40,7 @@ exports.applyLeave = async (req, res) => {
             return res.status(400).json({ message: 'Document upload (PDF) is mandatory.' });
         }
 
-        const { studentRegdNo, studentName, branch, semester, startDate, endDate, category, specialRecognition, purpose } = req.body;
+        const { applicantId, applicantName, applicantRole, branch, semester, startDate, endDate, category, specialRecognition, purpose } = req.body;
 
         // Calculate duration on backend just to be safe
         const start = new Date(startDate);
@@ -51,8 +51,9 @@ exports.applyLeave = async (req, res) => {
         const documentUrl = `/uploads/${req.file.filename}`;
 
         const leaveApp = new LeaveApplication({
-            studentRegdNo,
-            studentName,
+            applicantId,
+            applicantName,
+            applicantRole: applicantRole || 'Student',
             branch,
             semester,
             startDate: start,
@@ -69,9 +70,10 @@ exports.applyLeave = async (req, res) => {
         // Optionally send a notification to HOD
         try {
             const notif = new Notification({
-                recipient: 'HOD', // Just a placeholder strategy, we might broadcast it to the role
-                title: 'New Leave Application',
-                message: `${studentName} (${studentRegdNo}) applied for ${durationDays} days leave.`,
+                leaveId: leaveApp._id,
+                recipient: 'HOD', 
+                title: `New Leave Application (${applicantRole})`,
+                message: `${applicantName} applied for ${durationDays} days leave.`,
                 type: 'LEAVE',
                 branch: branch
             });
@@ -87,11 +89,11 @@ exports.applyLeave = async (req, res) => {
     }
 };
 
-// Get student's own leaves
+// Get user's own leaves (Student or Faculty)
 exports.getStudentLeaves = async (req, res) => {
     try {
-        const { regdNo } = req.params;
-        const leaves = await LeaveApplication.find({ studentRegdNo: regdNo }).sort({ appliedOn: -1 });
+        const { regdNo } = req.params; // This parameter name is kept for route consistency but handles both
+        const leaves = await LeaveApplication.find({ applicantId: regdNo }).sort({ appliedOn: -1 });
         res.status(200).json(leaves);
     } catch (error) {
         res.status(500).json({ message: 'Server error', error: error.message });
@@ -112,6 +114,9 @@ exports.getPendingLeaves = async (req, res) => {
             if (branch) query.branch = branch; // HOD only sees their branch
         } else if (role === 'Dean') {
             statusFilter = 'Pending_Dean';
+            query = { status: statusFilter };
+        } else if (role === 'Registrar') {
+            statusFilter = 'Pending_Registrar';
             query = { status: statusFilter };
         } else if (role === 'Principal') {
             statusFilter = 'Pending_Principal';
@@ -141,40 +146,98 @@ exports.updateLeaveStatus = async (req, res) => {
             leaveApp.rejectionReason = reason || 'Rejected by ' + role;
             await leaveApp.save();
 
-            // Notify Student
+            // Notify Applicant
             await Notification.create({
-                recipient: leaveApp.studentRegdNo,
+                leaveId: leaveApp._id,
+                recipient: leaveApp.applicantId,
                 title: 'Leave Application Rejected',
-                message: `Your leave application has been rejected.`,
+                message: `Your leave application has been rejected by ${role}.`,
                 type: 'LEAVE_REJECT'
             });
+
+            // Special: If Registrar rejects faculty leave, notify Dean
+            if (role === 'Registrar' && leaveApp.applicantRole === 'Faculty') {
+                await Notification.create({
+                    leaveId: leaveApp._id,
+                    recipient: 'Dean',
+                    title: 'Faculty Leave Rejected',
+                    message: `Registrar rejected leave application for ${leaveApp.applicantName}.`,
+                    type: 'LEAVE_INFO'
+                });
+            }
 
             return res.status(200).json({ message: 'Leave rejected.', leaveApp });
         }
 
         if (action === 'approve') {
-            if (role === 'HOD' && leaveApp.status === 'Pending_HOD') {
-                leaveApp.status = 'Pending_Dean';
-            } else if (role === 'Dean' && leaveApp.status === 'Pending_Dean') {
-                leaveApp.status = 'Pending_Principal';
-            } else if (role === 'Principal' && leaveApp.status === 'Pending_Principal') {
-                leaveApp.status = 'Approved';
+            const oldStatus = leaveApp.status;
+            let nextStatus = '';
 
-                // Notify Student
-                await Notification.create({
-                    recipient: leaveApp.studentRegdNo,
-                    title: 'Leave Application Accepted',
-                    message: `Your leave application has been accepted.`,
-                    type: 'LEAVE_APPROVE'
-                });
+            if (role === 'HOD' && leaveApp.status === 'Pending_HOD') {
+                if (leaveApp.applicantRole === 'Student') {
+                    nextStatus = 'Pending_Dean';
+                } else {
+                    nextStatus = 'Pending_Registrar';
+                    // INFO Notification for Dean during Faculty Flow
+                    await Notification.create({
+                        leaveId: leaveApp._id,
+                        recipient: 'Dean',
+                        title: 'Faculty Leave Info',
+                        message: `${leaveApp.applicantName}'s leave application (HOD Approved) has moved to Registrar for Audit.`,
+                        type: 'LEAVE_INFO'
+                    });
+                }
+            } else if (role === 'Dean' && leaveApp.status === 'Pending_Dean') {
+                nextStatus = 'Pending_Principal';
+            } else if (role === 'Registrar' && leaveApp.status === 'Pending_Registrar') {
+                nextStatus = 'Pending_Principal';
+            } else if (role === 'Principal' && leaveApp.status === 'Pending_Principal') {
+                nextStatus = 'Approved';
             } else {
                 return res.status(400).json({ message: 'Invalid state transition.' });
             }
 
+            leaveApp.status = nextStatus;
             await leaveApp.save();
+
+            // 1. Notify Applicant of Approval at current level
+            await Notification.create({
+                leaveId: leaveApp._id,
+                recipient: leaveApp.applicantId,
+                title: `Leave Approved by ${role}`,
+                message: nextStatus === 'Approved' 
+                    ? 'Your leave application has been fully accepted.' 
+                    : `Your leave application has been approved by ${role} and moved to ${nextStatus.split('_')[1]}.`,
+                type: nextStatus === 'Approved' ? 'LEAVE_APPROVE' : 'LEAVE_INFO'
+            });
+
+            // 2. Notify Next Authority in Chain
+            if (nextStatus !== 'Approved') {
+                const nextAuthority = nextStatus.split('_')[1]; // Dean, Registrar, or Principal
+                await Notification.create({
+                    leaveId: leaveApp._id,
+                    recipient: nextAuthority,
+                    title: `New Leave Approval Required (${leaveApp.applicantRole})`,
+                    message: `${leaveApp.applicantName}'s leave application approved by ${role}. Your approval is now required.`,
+                    type: 'LEAVE',
+                    branch: nextAuthority === 'HOD' ? leaveApp.branch : undefined
+                });
+            }
+
             return res.status(200).json({ message: 'Leave approved successfully.', leaveApp });
         }
 
+    } catch (error) {
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
+// Get a single leave application by ID
+exports.getLeaveById = async (req, res) => {
+    try {
+        const leave = await LeaveApplication.findById(req.params.id);
+        if (!leave) return res.status(404).json({ message: 'Leave application not found' });
+        res.status(200).json(leave);
     } catch (error) {
         res.status(500).json({ message: 'Server error', error: error.message });
     }

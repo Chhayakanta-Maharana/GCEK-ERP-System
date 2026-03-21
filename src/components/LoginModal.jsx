@@ -64,7 +64,6 @@ const LoginModal = () => {
                         >
                             <option>Student Portal</option>
                             <option>Faculty Portal</option>
-                            <option>Admin Portal</option>
                         </select>
                     </div>
 

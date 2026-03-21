@@ -1,30 +1,38 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 import { useUser } from '../context/UserContext';
 import Timetable from '../components/Timetable';
 import ProfileSettings from '../components/ProfileSettings';
 import StudentPerformance from '../components/StudentPerformance';
 import AIAssistant from '../components/AIAssistant';
+import DashboardHeader from '../components/DashboardHeader';
 import LeaveApprovals from '../components/LeaveApprovals';
-import { Bell, X, Check } from 'lucide-react';
+import MessagingHub from './MessagingHub';
+import { X, Check } from 'lucide-react';
 
 const DeanDashboard = () => {
-    const [activeSection, setActiveSection] = useState('overview');
     const { user } = useUser();
-    const [showNotifications, setShowNotifications] = useState(false);
-    const [notifications, setNotifications] = useState([
-        { id: 1, title: 'Department Budget', message: 'CSE Dept budget proposal pending review.', time: '1h ago', read: false },
-        { id: 2, title: 'New Faculty', message: 'Onboarding for Dr. S. Gupta completed.', time: '3h ago', read: false },
-        { id: 3, title: 'System Alert', message: 'Server maintenance scheduled for tonight.', time: '5h ago', read: true },
-    ]);
+    const [activeSection, setActiveSection] = useState('overview');
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-    const markAsRead = (id) => {
-        setNotifications(notifications.map(n => n.id === id ? { ...n, read: true } : n));
-    };
+    useEffect(() => {
+        if (user.id && user.role !== 'Dean') {
+            window.location.href = '/login';
+        }
+    }, [user]);
     return (
         <div className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-display transition-colors duration-200">
-            <div className="flex h-screen overflow-hidden">
+            <div className="flex h-screen overflow-hidden relative">
+                {/* Mobile Sidebar Overlay */}
+                {isSidebarOpen && (
+                    <div 
+                        className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 md:hidden" 
+                        onClick={() => setIsSidebarOpen(false)}
+                    />
+                )}
+
                 {/* Sidebar Navigation */}
-                <aside className="w-64 flex-shrink-0 bg-white dark:bg-background-dark border-r border-slate-200 dark:border-border-dark flex flex-col">
+                <aside className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 w-64 flex-shrink-0 bg-white dark:bg-background-dark border-r border-slate-200 dark:border-border-dark flex flex-col h-full ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0 md:relative'}`}>
                     <div className="p-6 flex items-center gap-3">
                         <div className="size-10 bg-primary rounded-lg flex items-center justify-center text-white">
                             <span className="material-symbols-outlined">account_balance</span>
@@ -46,30 +54,33 @@ const DeanDashboard = () => {
                             <span className="material-symbols-outlined">calendar_today</span>
                             <p className="text-sm font-medium">Time Table Master</p>
                         </div>
-                        <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400">
-                            <span className="material-symbols-outlined">forum</span>
-                            <p className="text-sm font-medium">Communication Hub</p>
+                        <div
+                            onClick={() => setActiveSection('notice-board')}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400 ${activeSection === 'notice-board' ? 'bg-primary text-white shadow-lg shadow-primary/20' : ''}`}
+                        >
+                            <span className="material-symbols-outlined">campaign</span>
+                            <p className="text-sm font-medium">Notice Board</p>
                         </div>
                         <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400">
                             <p className="text-sm font-medium">Reports</p>
                         </div>
                         <div
                             onClick={() => setActiveSection('performance')}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'performance' ? 'bg-primary/10 text-primary' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'performance' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
                         >
                             <span className="material-symbols-outlined">bar_chart</span>
                             <p className="text-sm font-medium">Student Performance</p>
                         </div>
                         <div
                             onClick={() => setActiveSection('leaves')}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'leaves' ? 'bg-primary/10 text-primary' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'leaves' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
                         >
                             <span className="material-symbols-outlined">receipt_long</span>
                             <p className="text-sm font-medium">Leave Approvals</p>
                         </div>
                         <div
                             onClick={() => setActiveSection('ai-assistant')}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'ai-assistant' ? 'bg-primary/10 text-primary' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'ai-assistant' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
                         >
                             <span className="material-symbols-outlined">smart_toy</span>
                             <p className="text-sm font-medium">AI Assistant</p>
@@ -94,8 +105,8 @@ const DeanDashboard = () => {
                                     style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuA72mIiUi8Kuy-TGJSnozxpAbOJBI_RQJLU0Ee8hefgRxkM0jdBjoUekPcXfAQ4fiaWpiZJDm1NekyUXmouJiykqw7GI_sU4mh24DuYGafli2RXnWmb55D9KKkrFj3y422Bz_Y-DZsbGeMp0X-hUN-knoT2SXfn275TYussvYYv1WBks4PFPZPgHoPmyoeLAdu8wJCSGSnwfTV5Ob3Qi6G0H_EQ1nzFzJ7Bv2QAloIYiUPUHGSGBmXfncJoWdUIQl1i6hpOpWeZtAE")' }}
                                 ></div>
                                 <div className="flex flex-col overflow-hidden">
-                                    <h1 className="text-white text-sm font-semibold truncate">{user?.name || 'Dr. A. Verma'}</h1>
-                                    <p className="text-[#92a4c9] text-[10px] font-medium uppercase tracking-tight">Dean Academics, GCEK</p>
+                                    <h1 className="text-white text-sm font-semibold truncate">{user?.name}</h1>
+                                    <p className="text-[#92a4c9] text-[10px] font-medium uppercase tracking-tight">{user?.role} {user?.department ? `- ${user.department}` : ''}</p>
                                 </div>
                             </div>
                             <button
@@ -110,98 +121,30 @@ const DeanDashboard = () => {
                 </aside>
 
                 {/* Main Content Area */}
-                <main className="flex-1 flex flex-col overflow-hidden bg-background-light dark:bg-background-dark">
-                    <header className="h-16 flex items-center justify-between px-8 bg-white dark:bg-background-dark border-b border-slate-200 dark:border-border-dark">
-                        <div className="flex items-center gap-6">
-                            <h2 className="text-lg font-bold tracking-tight">Dean Oversight</h2>
-                            <div className="relative group">
-                                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">search</span>
-                                <input
-                                    className="pl-10 pr-4 py-2 w-80 bg-slate-100 dark:bg-surface-dark border-none rounded-lg text-sm focus:ring-2 focus:ring-primary/50 transition-all outline-none text-slate-200"
-                                    placeholder="Search departments, faculty, audits..."
-                                    type="text"
-                                />
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-3 relative">
-                            <div className="flex items-center px-3 py-1 bg-emerald-500/10 text-emerald-500 rounded-full border border-emerald-500/20 text-xs font-semibold">
-                                <span className="size-2 bg-emerald-500 rounded-full animate-pulse mr-2"></span>
-                                System Live
-                            </div>
-                            <button
-                                onClick={() => setShowNotifications(!showNotifications)}
-                                className="p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-surface-dark rounded-lg transition-colors relative"
-                            >
-                                <Bell className="size-5" />
-                                {notifications.some(n => !n.read) && (
-                                    <span className="absolute top-2 right-2.5 size-2 bg-red-500 rounded-full border-2 border-white dark:border-background-dark"></span>
-                                )}
-                            </button>
+                <main className="flex-1 flex flex-col overflow-hidden bg-background-light dark:bg-background-dark relative">
+                    <DashboardHeader
+                        title={activeSection === 'overview' ? 'Dean Oversight' : activeSection.replace('-', ' ')}
+                        onNavigate={setActiveSection}
+                        onMenuClick={() => setIsSidebarOpen(true)}
+                    />
+                    <div className="flex-1 overflow-y-auto custom-scrollbar relative bg-background-light dark:bg-background-dark">
+                        <div className="p-4 md:p-8 min-h-full">
+                            {activeSection === 'timetable' ? (
+                                <Timetable />
+                            ) : activeSection === 'performance' ? (
+                                <StudentPerformance />
+                            ) : activeSection === 'leaves' ? (
+                                <LeaveApprovals role="Dean" />
+                            ) : activeSection === 'notice-board' ? (
+                                <MessagingHub />
+                            ) : activeSection === 'settings' || activeSection === 'profile' ? (
+                                <ProfileSettings />
 
-                            {/* Notifications Dropdown */}
-                            {showNotifications && (
-                                <div className="absolute top-12 right-0 w-80 bg-white dark:bg-surface-dark rounded-xl shadow-xl border border-slate-200 dark:border-border-dark z-50 overflow-hidden animate-fade-in-up">
-                                    <div className="p-3 border-b border-slate-200 dark:border-border-dark flex justify-between items-center">
-                                        <h3 className="font-semibold text-sm">Notifications</h3>
-                                        <button onClick={() => setShowNotifications(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-                                            <X size={16} />
-                                        </button>
-                                    </div>
-                                    <div className="max-h-64 overflow-y-auto">
-                                        {notifications.length === 0 ? (
-                                            <div className="p-4 text-center text-sm text-slate-500">No new notifications</div>
-                                        ) : (
-                                            notifications.map(notification => (
-                                                <div key={notification.id} className={`p-3 border-b border-slate-100 dark:border-border-dark/50 hover:bg-slate-50 dark:hover:bg-background-dark/50 transition-colors ${!notification.read ? 'bg-blue-50/50 dark:bg-blue-900/10' : ''}`}>
-                                                    <div className="flex justify-between items-start mb-1">
-                                                        <span className={`text-xs font-bold ${!notification.read ? 'text-primary' : 'text-slate-700 dark:text-slate-300'}`}>{notification.title}</span>
-                                                        <span className="text-[10px] text-slate-400">{notification.time}</span>
-                                                    </div>
-                                                    <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">{notification.message}</p>
-                                                    {!notification.read && (
-                                                        <button onClick={() => markAsRead(notification.id)} className="mt-2 text-[10px] text-primary font-medium hover:underline flex items-center gap-1">
-                                                            <Check size={12} /> Mark as read
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            ))
-                                        )}
-                                    </div>
-                                    {notifications.length > 0 && (
-                                        <button onClick={() => setNotifications([])} className="w-full p-2 text-xs text-center text-slate-500 hover:bg-slate-50 dark:hover:bg-background-dark/50 transition-colors border-t border-slate-200 dark:border-border-dark">
-                                            Clear all
-                                        </button>
-                                    )}
+                            ) : activeSection === 'ai-assistant' ? (
+                                <div className="h-[calc(100vh-8rem)] w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-border-dark shadow-sm">
+                                    <AIAssistant />
                                 </div>
-                            )}
-
-                            <div className="h-8 w-px bg-slate-200 dark:border-border-dark mx-2"></div>
-                            <button
-                                onClick={() => setActiveSection('settings')}
-                                className={`flex items-center gap-2 p-1 pr-3 hover:bg-slate-100 dark:hover:bg-surface-dark rounded-lg transition-colors ${activeSection === 'settings' ? 'bg-slate-100 dark:bg-surface-dark' : ''}`}
-                            >
-                                <div className="size-8 bg-primary/20 text-primary rounded-full flex items-center justify-center">
-                                    <span className="material-symbols-outlined text-xl">admin_panel_settings</span>
-                                </div>
-                                <span className="text-sm font-medium dark:text-slate-100">Super Admin</span>
-                            </button>
-                        </div>
-                    </header>
-                    <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-                        {activeSection === 'timetable' ? (
-                            <Timetable />
-                        ) : activeSection === 'performance' ? (
-                            <StudentPerformance />
-                        ) : activeSection === 'leaves' ? (
-                            <LeaveApprovals role="Dean" />
-                        ) : activeSection === 'settings' || activeSection === 'profile' ? (
-                            <ProfileSettings />
-
-                        ) : activeSection === 'ai-assistant' ? (
-                            <div className="h-full w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-border-dark shadow-sm">
-                                <AIAssistant />
-                            </div>
-                        ) : (
+                            ) : (
                             <>
                                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
                                     <div className="bg-gradient-to-br from-primary/20 to-surface-dark p-8 rounded-2xl border border-primary/30 shadow-xl relative overflow-hidden group">
@@ -303,7 +246,7 @@ const DeanDashboard = () => {
                                                             <td className="px-6 py-4">
                                                                 <span className="px-2 py-1 bg-emerald-500/10 text-emerald-500 text-[10px] font-bold rounded">FINALIZED</span>
                                                             </td>
-                                                            <td className="px-6 py-4 text-sm text-slate-400">Oct 24, 2023 • 10:20 AM</td>
+                                                            <td className="px-6 py-4 text-sm text-slate-400">{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} • {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</td>
                                                             <td className="px-6 py-4">
                                                                 <span className="flex items-center gap-1 text-emerald-500 text-sm font-bold">
                                                                     <span className="material-symbols-outlined text-sm">check_circle</span> 0 Conflicts
@@ -373,7 +316,7 @@ const DeanDashboard = () => {
                                     <div className="space-y-6">
                                         <div className="bg-white dark:bg-surface-dark p-6 rounded-xl border border-slate-200 dark:border-border-dark shadow-sm h-full flex flex-col">
                                             <div className="flex items-center justify-between mb-6">
-                                                <h3 className="text-lg font-bold dark:text-white">Communication Hub</h3>
+                                                <h3 className="text-lg font-bold dark:text-white">Notice Board</h3>
                                                 <button className="p-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-all">
                                                     <span className="material-symbols-outlined">add_comment</span>
                                                 </button>
@@ -393,9 +336,10 @@ const DeanDashboard = () => {
                                                     </button>
                                                 </div>
                                                 <button
-                                                    className="w-full py-2 bg-primary text-white text-xs font-bold rounded shadow-lg hover:shadow-primary/20 transition-all"
+                                                    onClick={() => setActiveSection('groups')}
+                                                    className="w-full py-2 bg-primary text-white text-xs font-bold rounded shadow-lg hover:shadow-primary/20 transition-all font-display"
                                                 >
-                                                    Launch Communication Group
+                                                    Go to Notice Board
                                                 </button>
                                             </div>
                                             <div className="flex-1 space-y-4 overflow-y-auto custom-scrollbar pr-2">
@@ -424,6 +368,7 @@ const DeanDashboard = () => {
                                 </div>
                             </>
                         )}
+                        </div>
                     </div>
                 </main>
             </div>

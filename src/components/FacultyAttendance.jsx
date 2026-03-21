@@ -15,6 +15,7 @@ const FacultyAttendance = () => {
     const [attendanceMap, setAttendanceMap] = useState({});
     const [isLoading, setIsLoading] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isClassScheduled, setIsClassScheduled] = useState(true);
     const [showToast, setShowToast] = useState(false);
     const [toastMessage, setToastMessage] = useState("");
     const [toastType, setToastType] = useState('success');
@@ -34,6 +35,7 @@ const FacultyAttendance = () => {
         const fetchStudents = async () => {
             if (assignments.length === 0) {
                 setStudents([]);
+                setIsClassScheduled(true);
                 return;
             }
 
@@ -48,7 +50,29 @@ const FacultyAttendance = () => {
                     formattedSemester = `${formattedSemester} Sem`;
                 }
 
-                const { branch, section } = currentObj;
+                const { branch, section, subject } = currentObj;
+
+                let isClassScheduledForToday = true;
+                // Ensure attendance exists for today if class is scheduled per timetable
+                try {
+                    const ensureRes = await axios.post('http://localhost:5000/api/attendance/ensure', {
+                        branch,
+                        semester: formattedSemester,
+                        section: section || "",
+                        subject,
+                        date: selectedDate,
+                        facultyId: user.id || user._id || null
+                    });
+
+                    if (ensureRes.data && ensureRes.data.scheduled === false) {
+                        isClassScheduledForToday = false;
+                    }
+                } catch (ensureError) {
+                    console.warn("Could not ensure attendance, class might not be scheduled or API error:", ensureError);
+                }
+                
+                setIsClassScheduled(isClassScheduledForToday);
+
                 const response = await axios.get('http://localhost:5000/api/students', {
                     params: { branch, semester: formattedSemester, section }
                 });
@@ -72,7 +96,7 @@ const FacultyAttendance = () => {
         };
 
         fetchStudents();
-    }, [assignments, selectedAssignmentIndex, selectedDate]);
+    }, [assignments, selectedAssignmentIndex, selectedDate, user]);
 
     const handleClassChange = (e) => {
         setSelectedAssignmentIndex(Number(e.target.value));
@@ -250,6 +274,11 @@ const FacultyAttendance = () => {
                                 <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
                                     <div className="w-3 h-3 rounded-sm border-2 border-slate-300 dark:border-slate-600"></div> Absent
                                 </div>
+                                {isClassScheduled === false && (
+                                    <div className="text-xs font-bold text-amber-400">
+                                        No class scheduled today; attendance auto-marked absent if missed.
+                                    </div>
+                                )}
                             </div>
                         </div>
                         <div className="text-right">
@@ -271,7 +300,6 @@ const FacultyAttendance = () => {
                             <p className="text-xs">Ask the HOD to import students for {assignments[selectedAssignmentIndex]?.branch} - {assignments[selectedAssignmentIndex]?.semester}{assignments[selectedAssignmentIndex]?.section ? ` - ${assignments[selectedAssignmentIndex].section}` : ''}.</p>
                         </div>
                     ) : (
-                        /* The Grid Elements */
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
                             {students.map(student => {
                                 const isPresent = attendanceMap[student.regdNo];
@@ -281,29 +309,20 @@ const FacultyAttendance = () => {
                                         key={student.regdNo}
                                         onClick={() => toggleAttendance(student.regdNo)}
                                         className={`
-                                        relative group cursor-pointer h-24 rounded-xl border-2 transition-all duration-200 flex flex-col items-center justify-center p-2
+                                        relative cursor-pointer h-24 rounded-xl border-2 transition-all duration-200 flex flex-col items-center justify-center p-3 text-center
                                         ${isPresent
                                                 ? 'bg-emerald-500 border-emerald-500 text-white shadow-md shadow-emerald-500/20 translate-y-[-2px]'
                                                 : 'bg-white dark:bg-background-dark border-slate-200 dark:border-border-dark hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300'
                                             }
                                     `}
+                                        title={student.name}
                                     >
-                                        {/* Info Button with Tooltip */}
-                                        <div
-                                            className={`absolute top-2 right-2 size-5 rounded-full flex items-center justify-center cursor-help transition-colors
-                                            ${isPresent ? 'bg-white/20 text-white hover:bg-white/40' : 'bg-slate-100 dark:bg-surface-dark text-slate-400 hover:text-primary'}
-                                        `}
-                                        >
-                                            <span className="material-symbols-outlined text-[12px] font-bold">info</span>
-
-                                            {/* Custom Tooltip on Hover */}
-                                            <div className="absolute opacity-0 group-hover:opacity-100 bottom-full right-1/2 translate-x-1/2 mb-2 w-max max-w-[150px] bg-slate-800 text-white text-[10px] font-bold px-2.5 py-1.5 rounded shadow-lg pointer-events-none transition-opacity z-10 before:absolute before:top-full before:left-1/2 before:-translate-x-1/2 before:border-4 before:border-transparent before:border-t-slate-800">
-                                                {student.name}
-                                            </div>
-                                        </div>
-
-                                        <span className={`text-[10px] uppercase font-bold tracking-wider mb-1 opacity-80 ${isPresent ? 'text-emerald-50' : 'text-slate-400'}`}>Regd No</span>
-                                        <span className="text-sm font-bold leading-tight text-center">{student.regdNo.slice(-4)}</span>
+                                        <span className={`text-[13px] font-bold leading-tight line-clamp-2 w-full ${isPresent ? 'text-white' : 'text-slate-800 dark:text-slate-100'}`}>
+                                            {student.name}
+                                        </span>
+                                        <span className={`text-[10px] mt-1 font-medium ${isPresent ? 'text-emerald-50' : 'text-slate-500 dark:text-slate-400'}`}>
+                                            {student.regdNo}
+                                        </span>
                                     </div>
                                 )
                             })}
@@ -320,8 +339,9 @@ const FacultyAttendance = () => {
                         </button>
                         <button
                             onClick={handleSubmit}
-                            disabled={isSubmitting || students.length === 0}
-                            className={`px-6 py-2.5 rounded-lg text-sm font-bold shadow-lg flex items-center gap-2 transition-all ${isSubmitting || students.length === 0 ? 'bg-slate-400 cursor-not-allowed' : 'bg-primary hover:brightness-110 shadow-primary/20'} text-white`}
+                            disabled={isSubmitting || students.length === 0 || !isClassScheduled}
+                            className={`px-6 py-2.5 rounded-lg text-sm font-bold shadow-lg flex items-center gap-2 transition-all ${isSubmitting || students.length === 0 || !isClassScheduled ? 'bg-slate-400 cursor-not-allowed' : 'bg-primary hover:brightness-110 shadow-primary/20'} text-white`}
+                            title={!isClassScheduled ? 'No scheduled class today' : undefined}
                         >
                             {isSubmitting ? (
                                 <span className="material-symbols-outlined text-sm animate-spin">refresh</span>

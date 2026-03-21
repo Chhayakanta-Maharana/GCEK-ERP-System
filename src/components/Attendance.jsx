@@ -1,99 +1,83 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import { useUser } from '../context/UserContext';
 
 const Attendance = () => {
-    // Mock Data for Attendance
-    const attendanceData = {
-        overall: 85,
-        present: 45,
-        total: 53,
-        absent: 8,
-        subjects: [
-            {
-                id: 1,
-                name: 'Operating Systems',
-                code: 'CS401',
-                faculty: 'Dr. S. K. Pradhan',
-                totalClasses: 12,
-                attended: 10,
-                percentage: 83,
-                status: 'On Track',
-                color: 'blue'
-            },
-            {
-                id: 2,
-                name: 'Database Management Systems',
-                code: 'CS402',
-                faculty: 'Prof. Anjali Mishra',
-                totalClasses: 14,
-                attended: 12,
-                percentage: 85,
-                status: 'On Track',
-                color: 'emerald'
-            },
-            {
-                id: 3,
-                name: 'Theory of Computation',
-                code: 'CS403',
-                faculty: 'Prof. S. Jena',
-                totalClasses: 10,
-                attended: 9,
-                percentage: 90,
-                status: 'Excellent',
-                color: 'purple'
-            },
-            {
-                id: 4,
-                name: 'Computer Networks',
-                code: 'CS404',
-                faculty: 'Dr. R. K. Das',
-                totalClasses: 12,
-                attended: 9,
-                percentage: 75,
-                status: 'Needs Improvement',
-                color: 'amber'
-            },
-            {
-                id: 5,
-                name: 'Design and Analysis of Algorithms',
-                code: 'CS405',
-                faculty: 'Prof. Amit Kumar',
-                totalClasses: 5,
-                attended: 5,
-                percentage: 100,
-                status: 'Excellent',
-                color: 'emerald'
-            }
-        ],
-        recentHistory: [
-            { date: 'Oct 24', subject: 'Operating Systems', status: 'Present', time: '10:00 AM' },
-            { date: 'Oct 24', subject: 'DBMS', status: 'Present', time: '11:15 AM' },
-            { date: 'Oct 23', subject: 'Computer Networks', status: 'Absent', time: '02:00 PM' },
-            { date: 'Oct 23', subject: 'Theory of Computation', status: 'Present', time: '10:00 AM' },
-            { date: 'Oct 22', subject: 'DAA', status: 'Present', time: '09:00 AM' },
-        ]
-    };
-
+    const { user } = useUser();
+    const [attendanceData, setAttendanceData] = useState(null);
+    const [isLoading, setIsLoading] = useState(true);
     const [expandedSubject, setExpandedSubject] = useState(null);
 
+    useEffect(() => {
+        const fetchAttendance = async () => {
+            if (!user?.regdNo) {
+                setIsLoading(false);
+                return;
+            }
+            try {
+                const response = await axios.get(`http://localhost:5000/api/attendance/student/${user.regdNo}`);
+                setAttendanceData(response.data);
+            } catch (err) {
+                console.error("Failed to fetch student attendance", err);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchAttendance();
+    }, [user]);
+
     const toggleSubject = (id) => {
-        if (expandedSubject === id) {
-            setExpandedSubject(null);
-        } else {
-            setExpandedSubject(id);
-        }
+        setExpandedSubject(expandedSubject === id ? null : id);
     };
 
+    if (isLoading) {
+        return (
+            <div className="flex flex-col items-center justify-center h-64 text-slate-400 animate-pulse">
+                <span className="material-symbols-outlined text-4xl mb-4">hourglass_empty</span>
+                <p className="font-medium text-lg">Loading your academic records...</p>
+            </div>
+        );
+    }
+
+    if (!attendanceData || attendanceData.totalClasses === 0) {
+        return (
+            <div className="flex flex-col items-center justify-center p-12 bg-white dark:bg-surface-dark rounded-2xl border border-slate-200 dark:border-border-dark text-slate-500 shadow-sm">
+                <span className="material-symbols-outlined text-6xl mb-4 opacity-50">event_busy</span>
+                <h2 className="text-xl font-bold dark:text-white">No Attendance Records Yet</h2>
+                <p className="mt-2 text-center max-w-sm">Once your faculty members start marking attendance for your subjects, your records will appear here.</p>
+                <div className="mt-6 p-4 bg-primary/10 rounded-lg text-primary text-xs font-bold flex items-center gap-2">
+                    <span className="material-symbols-outlined text-sm">info</span>
+                    REGD NO: {user?.regdNo || 'Checking...'}
+                </div>
+            </div>
+        );
+    }
+
+    // Convert subjectStats object to array for mapping
+    const subjects = Object.entries(attendanceData.subjectStats || {}).map(([name, stats], index) => {
+        const percentage = stats.totalClasses === 0 ? 0 : Math.round((stats.presents / stats.totalClasses) * 100);
+        return {
+            id: index,
+            name: name,
+            totalClasses: stats.totalClasses,
+            attended: stats.presents,
+            percentage: percentage,
+            status: percentage >= 85 ? 'Excellent' : percentage >= 75 ? 'On Track' : 'Needs Improvement',
+            color: percentage >= 85 ? 'emerald' : percentage >= 75 ? 'blue' : 'amber'
+        };
+    });
+
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 animate-fade-in">
             <header className="flex justify-between items-center mb-6">
                 <div>
-                    <h2 className="text-2xl font-bold dark:text-white">My Attendance</h2>
-                    <p className="text-slate-500 dark:text-slate-400">Track your daily attendance and subject-wise details.</p>
+                    <h2 className="text-2xl font-bold dark:text-white">Detailed Attendance</h2>
+                    <p className="text-slate-500 dark:text-slate-400">Showing records for Regd No: <span className="font-bold text-primary">{user?.regdNo}</span></p>
                 </div>
                 <div className="flex gap-2">
-                    <div className="px-4 py-2 bg-white dark:bg-surface-dark rounded-lg border border-slate-200 dark:border-border-dark flex flex-col items-center">
-                        <span className="text-[10px] uppercase font-bold text-slate-400">Overall</span>
-                        <span className={`text-xl font-bold ${attendanceData.overall >= 75 ? 'text-emerald-500' : 'text-amber-500'}`}>{attendanceData.overall}%</span>
+                    <div className="px-4 py-2 bg-white dark:bg-surface-dark rounded-lg border border-slate-200 dark:border-border-dark flex flex-col items-center shadow-sm">
+                        <span className="text-[10px] uppercase font-bold text-slate-400">Total Avg</span>
+                        <span className={`text-xl font-bold ${attendanceData.overallPercentage >= 75 ? 'text-emerald-500' : 'text-amber-500'}`}>{attendanceData.overallPercentage}%</span>
                     </div>
                 </div>
             </header>
@@ -106,131 +90,106 @@ const Attendance = () => {
                             <span className="material-symbols-outlined">calendar_month</span>
                         </div>
                         <div>
-                            <p className="text-sm text-slate-500 dark:text-slate-400">Total Classes</p>
-                            <p className="text-2xl font-bold dark:text-white">{attendanceData.total}</p>
+                            <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tight">Total Classes</p>
+                            <p className="text-2xl font-bold dark:text-white">{attendanceData.totalClasses}</p>
                         </div>
                     </div>
                 </div>
                 <div className="bg-white dark:bg-surface-dark p-6 rounded-xl border border-slate-200 dark:border-border-dark shadow-sm">
                     <div className="flex items-center gap-4">
                         <div className="size-12 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-                            <span className="material-symbols-outlined">check_circle</span>
+                            <span className="material-symbols-outlined">how_to_reg</span>
                         </div>
                         <div>
-                            <p className="text-sm text-slate-500 dark:text-slate-400">Present</p>
-                            <p className="text-2xl font-bold dark:text-white">{attendanceData.present}</p>
+                            <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tight">Present</p>
+                            <p className="text-2xl font-bold dark:text-white">{attendanceData.totalPresents}</p>
                         </div>
                     </div>
                 </div>
                 <div className="bg-white dark:bg-surface-dark p-6 rounded-xl border border-slate-200 dark:border-border-dark shadow-sm">
                     <div className="flex items-center gap-4">
                         <div className="size-12 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center">
-                            <span className="material-symbols-outlined">cancel</span>
+                            <span className="material-symbols-outlined">person_off</span>
                         </div>
                         <div>
-                            <p className="text-sm text-slate-500 dark:text-slate-400">Absent</p>
-                            <p className="text-2xl font-bold dark:text-white">{attendanceData.absent}</p>
+                            <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tight">Absent</p>
+                            <p className="text-2xl font-bold dark:text-white">{attendanceData.totalClasses - attendanceData.totalPresents}</p>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 gap-8">
                 {/* Subject Wise Attendance */}
-                <div className="lg:col-span-2 space-y-4">
-                    <h3 className="text-lg font-bold dark:text-white mb-2">Subject-wise Details</h3>
-                    {attendanceData.subjects.map((subject) => (
-                        <div key={subject.id} className="bg-white dark:bg-surface-dark rounded-xl border border-slate-200 dark:border-border-dark overflow-hidden transition-all duration-200 hover:shadow-md">
-                            <div
-                                className="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 cursor-pointer"
-                                onClick={() => toggleSubject(subject.id)}
-                            >
-                                <div className="flex items-center gap-4">
-                                    <div className={`size-10 rounded-lg flex items-center justify-center font-bold text-white bg-${subject.color}-500`}>
-                                        {subject.code.substring(0, 2)}
+                <div className="space-y-4">
+                    <h3 className="text-lg font-bold dark:text-white flex items-center gap-2 mb-2">
+                        <span className="material-symbols-outlined text-primary">analytics</span>
+                        Subject-wise Breakdown
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {subjects.map((subject) => (
+                            <div key={subject.id} className="bg-white dark:bg-surface-dark rounded-xl border border-slate-200 dark:border-border-dark overflow-hidden transition-all duration-200 hover:shadow-md h-fit">
+                                <div
+                                    className="p-5 flex items-center justify-between gap-4 cursor-pointer"
+                                    onClick={() => toggleSubject(subject.id)}
+                                >
+                                    <div className="flex items-center gap-4 flex-1 truncate">
+                                        <div className={`size-10 flex-shrink-0 rounded-lg flex items-center justify-center font-bold text-white bg-${subject.color}-500 shadow-lg shadow-${subject.color}-500/20`}>
+                                            {subject.name.substring(0, 2).toUpperCase()}
+                                        </div>
+                                        <div className="truncate">
+                                            <h4 className="font-bold dark:text-white truncate">{subject.name}</h4>
+                                            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">{subject.totalClasses} Classes Held</p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <h4 className="font-bold dark:text-white">{subject.name}</h4>
-                                        <p className="text-xs text-slate-500 dark:text-slate-400">{subject.code} • {subject.faculty}</p>
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-6 w-full sm:w-auto justify-between sm:justify-end">
-                                    <div className="flex flex-col items-end">
-                                        <span className={`text-lg font-bold ${subject.percentage >= 75 ? 'text-emerald-500' : 'text-amber-500'}`}>
-                                            {subject.percentage}%
+                                    <div className="flex items-center gap-6">
+                                        <div className="flex flex-col items-end">
+                                            <span className={`text-xl font-extrabold ${subject.percentage >= 75 ? 'text-emerald-500' : 'text-amber-500'}`}>
+                                                {subject.percentage}%
+                                            </span>
+                                            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tighter">{subject.status}</span>
+                                        </div>
+                                        <span className={`material-symbols-outlined text-slate-400 transition-transform ${expandedSubject === subject.id ? 'rotate-180' : ''}`}>
+                                            expand_more
                                         </span>
-                                        <span className="text-[10px] text-slate-400 font-medium uppercase">{subject.status}</span>
                                     </div>
-                                    <span className={`material-symbols-outlined text-slate-400 transition-transform ${expandedSubject === subject.id ? 'rotate-180' : ''}`}>
-                                        expand_more
-                                    </span>
                                 </div>
+
+                                {/* Expanded Details */}
+                                {expandedSubject === subject.id && (
+                                    <div className="px-5 pb-5 pt-0 border-t border-slate-100 dark:border-border-dark/50 bg-slate-50/50 dark:bg-background-dark/30 animate-fade-in">
+                                        <div className="mt-4 grid grid-cols-3 gap-4 text-center">
+                                            <div className="p-3 bg-white dark:bg-surface-dark rounded-lg border border-slate-200 dark:border-border-dark shadow-sm">
+                                                <p className="text-[9px] text-slate-400 uppercase font-bold mb-1">Total</p>
+                                                <p className="font-extrabold text-lg dark:text-white">{subject.totalClasses}</p>
+                                            </div>
+                                            <div className="p-3 bg-white dark:bg-surface-dark rounded-lg border border-slate-200 dark:border-border-dark shadow-sm">
+                                                <p className="text-[9px] text-slate-400 uppercase font-bold mb-1 font-bold text-emerald-500">Present</p>
+                                                <p className="font-extrabold text-lg text-emerald-500">{subject.attended}</p>
+                                            </div>
+                                            <div className="p-3 bg-white dark:bg-surface-dark rounded-lg border border-slate-200 dark:border-border-dark shadow-sm">
+                                                <p className="text-[9px] text-slate-400 uppercase font-bold mb-1 font-bold text-rose-500">Absent</p>
+                                                <p className="font-extrabold text-lg text-rose-500">{subject.totalClasses - subject.attended}</p>
+                                            </div>
+                                        </div>
+                                        <div className="mt-4 bg-primary/5 rounded-lg p-3 border border-primary/10">
+                                            <div className="flex justify-between items-center text-xs">
+                                                <span className="text-slate-500 dark:text-slate-400">Attendance Requirement (75%)</span>
+                                                <span className={`font-bold ${subject.percentage >= 75 ? 'text-emerald-500' : 'text-rose-500'}`}>
+                                                    {subject.percentage >= 75 ? 'ELIGIBLE' : 'INELIGIBLE'}
+                                                </span>
+                                            </div>
+                                            <div className="mt-2 h-1.5 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                                <div 
+                                                    className={`h-full transition-all duration-500 ${subject.percentage >= 75 ? 'bg-emerald-500' : 'bg-rose-500'}`}
+                                                    style={{ width: `${Math.min(subject.percentage, 100)}%` }}
+                                                ></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
-
-                            {/* Expanded Details */}
-                            {expandedSubject === subject.id && (
-                                <div className="px-5 pb-5 pt-0 border-t border-slate-100 dark:border-border-dark/50 bg-slate-50/50 dark:bg-background-dark/30">
-                                    <div className="mt-4 grid grid-cols-3 gap-4 text-center">
-                                        <div className="p-2 bg-white dark:bg-surface-dark rounded-lg border border-slate-200 dark:border-border-dark">
-                                            <p className="text-[10px] text-slate-400 uppercase">Classes Held</p>
-                                            <p className="font-bold dark:text-white">{subject.totalClasses}</p>
-                                        </div>
-                                        <div className="p-2 bg-white dark:bg-surface-dark rounded-lg border border-slate-200 dark:border-border-dark">
-                                            <p className="text-[10px] text-slate-400 uppercase">Attended</p>
-                                            <p className="font-bold text-emerald-500">{subject.attended}</p>
-                                        </div>
-                                        <div className="p-2 bg-white dark:bg-surface-dark rounded-lg border border-slate-200 dark:border-border-dark">
-                                            <p className="text-[10px] text-slate-400 uppercase">Missed</p>
-                                            <p className="font-bold text-rose-500">{subject.totalClasses - subject.attended}</p>
-                                        </div>
-                                    </div>
-                                    <div className="mt-4">
-                                        <p className="text-xs font-bold text-slate-500 mb-2">Recent Classes</p>
-                                        <div className="space-y-2">
-                                            {/* Mock recent classes for this subject */}
-                                            <div className="flex justify-between text-sm p-2 rounded hover:bg-slate-100 dark:hover:bg-background-dark/50">
-                                                <span className="text-slate-600 dark:text-slate-300">Oct 24, 2023 - Lecture 12</span>
-                                                <span className="text-emerald-500 font-bold text-xs uppercase">Present</span>
-                                            </div>
-                                            <div className="flex justify-between text-sm p-2 rounded hover:bg-slate-100 dark:hover:bg-background-dark/50">
-                                                <span className="text-slate-600 dark:text-slate-300">Oct 22, 2023 - Lecture 11</span>
-                                                <span className="text-emerald-500 font-bold text-xs uppercase">Present</span>
-                                            </div>
-                                            <div className="flex justify-between text-sm p-2 rounded hover:bg-slate-100 dark:hover:bg-background-dark/50">
-                                                <span className="text-slate-600 dark:text-slate-300">Oct 20, 2023 - Lecture 10</span>
-                                                <span className="text-rose-500 font-bold text-xs uppercase">Absent</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    ))}
-                </div>
-
-                {/* Right Panel - Recent History */}
-                <div className="space-y-6">
-                    <div className="bg-white dark:bg-surface-dark rounded-xl border border-slate-200 dark:border-border-dark p-6">
-                        <h3 className="text-lg font-bold mb-4 dark:text-white">Recent Log</h3>
-                        <div className="relative border-l-2 border-slate-200 dark:border-border-dark ml-3 space-y-6 pl-6 pb-2">
-                            {attendanceData.recentHistory.map((record, index) => (
-                                <div key={index} className="relative">
-                                    <div className={`absolute -left-[31px] top-1 size-4 rounded-full border-2 border-white dark:border-background-dark ${record.status === 'Present' ? 'bg-emerald-500' : 'bg-rose-500'}`}></div>
-                                    <div className="flex flex-col">
-                                        <span className="text-xs font-bold text-slate-400 mb-0.5">{record.date} • {record.time}</span>
-                                        <span className="text-sm font-bold dark:text-white">{record.subject}</span>
-                                        <span className={`text-xs font-bold uppercase mt-1 ${record.status === 'Present' ? 'text-emerald-500' : 'text-rose-500'}`}>{record.status}</span>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className="bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl p-6 text-white text-center">
-                        <span className="material-symbols-outlined text-4xl mb-2 opacity-80">sentiment_satisfied</span>
-                        <h4 className="font-bold text-lg mb-1">Keep it up!</h4>
-                        <p className="text-blue-100 text-sm mb-4">Your attendance is above the 75% mandatory requirement.</p>
-                        <button className="bg-white text-blue-600 text-xs font-bold px-4 py-2 rounded-lg shadow-sm hover:translate-y-[-1px] transition-transform">View Guidelines</button>
+                        ))}
                     </div>
                 </div>
             </div>
@@ -239,3 +198,4 @@ const Attendance = () => {
 };
 
 export default Attendance;
+

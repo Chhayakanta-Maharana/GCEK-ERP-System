@@ -1,6 +1,11 @@
 const mongoose = require('mongoose');
 
 const notificationSchema = new mongoose.Schema({
+    leaveId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'LeaveApplication',
+        default: null
+    },
     recipient: {
         type: String, // 'all' or student regdNo
         required: true
