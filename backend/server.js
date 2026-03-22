@@ -14,7 +14,13 @@ require("./config/passport");
 
 const app = express();
 
-app.use(cors());
+app.use(cors({
+  origin: [
+    "http://localhost:5173",
+    "https://gcek-erp-system.vercel.app"
+  ],
+  credentials: true
+}));
 app.use(express.json());
 
 app.use(
@@ -22,6 +28,10 @@ app.use(
     secret: process.env.SESSION_SECRET || "default_session_secret",
     resave: false,
     saveUninitialized: false,
+    cookie: {
+      secure: true,        // REQUIRED on HTTPS (Render + Vercel)
+      sameSite: "none"     // REQUIRED for cross-origin
+    }
   })
 );
 
@@ -55,4 +65,8 @@ app.use("/api/notices", require("./routes/noticeRoutes"));
 const path = require('path');
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-app.listen(5000, () => console.log("Server running on port 5000"));
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
