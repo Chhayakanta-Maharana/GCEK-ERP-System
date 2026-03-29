@@ -8,6 +8,7 @@ router.patch('/:formId/publish', feedbackController.publishForm);
 router.get('/faculty/:facultyId', feedbackController.getFacultyForms);
 router.get('/branch/:branch', feedbackController.getBranchForms);
 router.get('/:formId/responses', feedbackController.getFormResponses);
+router.get('/performance-metrics', feedbackController.getFacultyPerformanceMetrics);
 router.delete('/:formId', feedbackController.deleteForm);
 
 // Student Routes

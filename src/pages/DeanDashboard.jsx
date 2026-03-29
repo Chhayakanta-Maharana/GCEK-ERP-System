@@ -7,19 +7,51 @@ import StudentPerformance from '../components/StudentPerformance';
 import AIAssistant from '../components/AIAssistant';
 import DashboardHeader from '../components/DashboardHeader';
 import LeaveApprovals from '../components/LeaveApprovals';
+import LeaveApplication from '../components/LeaveApplication';
 import MessagingHub from './MessagingHub';
 import { X, Check } from 'lucide-react';
+import StaffAttendanceModal from '../components/StaffAttendanceModal';
 
 const DeanDashboard = () => {
-    const { user } = useUser();
+    const { user, loading: authLoading } = useUser();
     const [activeSection, setActiveSection] = useState('overview');
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [showAttendanceModal, setShowAttendanceModal] = useState(false);
+    const [attendanceMarked, setAttendanceMarked] = useState(false);
 
     useEffect(() => {
-        if (user.id && user.role !== 'Dean') {
+        if (!authLoading && user.id && user.role !== 'Dean') {
             window.location.href = '/login';
         }
-    }, [user]);
+    }, [user, authLoading]);
+
+    useEffect(() => {
+        const checkAttendance = async () => {
+            if (authLoading || !user.id) return;
+            try {
+                const res = await axios.get('http://localhost:5000/api/attendance/staff-summary');
+                const marked = res.data.some(record => record.userId?._id === user.id);
+                setAttendanceMarked(marked);
+                if (!marked) {
+                    setShowAttendanceModal(true);
+                }
+            } catch (err) {
+                console.error("Error checking attendance:", err);
+            }
+        };
+        
+        checkAttendance();
+    }, [user.id, authLoading]);
+
+    if (authLoading) {
+        return (
+            <div className="min-h-screen bg-[#0d121b] flex flex-col items-center justify-center">
+                <div className="size-12 border-4 border-primary border-t-transparent animate-spin rounded-full mb-4"></div>
+                <p className="text-slate-400 font-bold animate-pulse">Restoring Session...</p>
+            </div>
+        );
+    }
+
     return (
         <div className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-display transition-colors duration-200">
             <div className="flex h-screen overflow-hidden relative">
@@ -43,20 +75,23 @@ const DeanDashboard = () => {
                         </div>
                     </div>
                     <nav className="flex-1 px-4 space-y-2 mt-4 overflow-y-auto custom-scrollbar">
-                        <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-primary text-white">
+                        <div 
+                            onClick={() => setActiveSection('overview')}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'overview' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
+                        >
                             <span className="material-symbols-outlined fill-[1]">analytics</span>
                             <p className="text-sm font-semibold">Institution Analytics</p>
                         </div>
                         <div
                             onClick={() => setActiveSection('timetable')}
-                            className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400"
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'timetable' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
                         >
                             <span className="material-symbols-outlined">calendar_today</span>
                             <p className="text-sm font-medium">Time Table Master</p>
                         </div>
                         <div
-                            onClick={() => setActiveSection('notice-board')}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400 ${activeSection === 'notice-board' ? 'bg-primary text-white shadow-lg shadow-primary/20' : ''}`}
+                            onClick={() => setActiveSection('notices')}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'notices' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
                         >
                             <span className="material-symbols-outlined">campaign</span>
                             <p className="text-sm font-medium">Notice Board</p>
@@ -75,8 +110,15 @@ const DeanDashboard = () => {
                             onClick={() => setActiveSection('leaves')}
                             className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'leaves' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
                         >
-                            <span className="material-symbols-outlined">receipt_long</span>
+                            <span className="material-symbols-outlined">how_to_reg</span>
                             <p className="text-sm font-medium">Leave Approvals</p>
+                        </div>
+                        <div
+                            onClick={() => setActiveSection('academic-leave')}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'academic-leave' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
+                        >
+                            <span className="material-symbols-outlined">event_busy</span>
+                            <p className="text-sm font-medium">Academic Leave</p>
                         </div>
                         <div
                             onClick={() => setActiveSection('ai-assistant')}
@@ -84,17 +126,6 @@ const DeanDashboard = () => {
                         >
                             <span className="material-symbols-outlined">smart_toy</span>
                             <p className="text-sm font-medium">AI Assistant</p>
-                        </div>
-                        <div className="pt-4 mt-4 border-t border-slate-200 dark:border-border-dark">
-                            <p className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Institutional Hierarchy</p>
-                            <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400">
-                                <span className="material-symbols-outlined">school</span>
-                                <p className="text-sm font-medium">Deans & HODs</p>
-                            </div>
-                            <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400">
-                                <span className="material-symbols-outlined">group_work</span>
-                                <p className="text-sm font-medium">Faculty Senate</p>
-                            </div>
                         </div>
                     </nav>
                     <div className="p-4">
@@ -135,8 +166,10 @@ const DeanDashboard = () => {
                                 <StudentPerformance />
                             ) : activeSection === 'leaves' ? (
                                 <LeaveApprovals role="Dean" />
-                            ) : activeSection === 'notice-board' ? (
-                                <MessagingHub />
+                            ) : activeSection === 'academic-leave' ? (
+                                <LeaveApplication viewRole="Dean" />
+                            ) : activeSection === 'notices' ? (
+                                <MessagingHub role="Dean" />
                             ) : activeSection === 'settings' || activeSection === 'profile' ? (
                                 <ProfileSettings />
 
@@ -219,10 +252,15 @@ const DeanDashboard = () => {
                                                     <p className="text-xs text-slate-400">Centralized Oversight & Conflict Resolution</p>
                                                 </div>
                                                 <div className="flex gap-2">
-                                                    <button className="px-4 py-2 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary/90 transition-all flex items-center gap-2">
-                                                        <span className="material-symbols-outlined text-sm">edit</span>
-                                                        Edit Master
-                                                    </button>
+                                                    {(user?.fullName === 'Dean UG PG' || user?.name === 'Dean UG PG') && (
+                                                        <button 
+                                                            onClick={() => setActiveSection('timetable')}
+                                                            className="px-4 py-2 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary/90 transition-all flex items-center gap-2"
+                                                        >
+                                                            <span className="material-symbols-outlined text-sm">edit</span>
+                                                            Edit Master
+                                                        </button>
+                                                    )}
                                                     <button className="px-4 py-2 bg-slate-700 text-white text-xs font-bold rounded-lg hover:bg-slate-600 transition-all">
                                                         Update Permissions
                                                     </button>
@@ -372,6 +410,12 @@ const DeanDashboard = () => {
                     </div>
                 </main>
             </div>
+            {showAttendanceModal && (
+                <StaffAttendanceModal 
+                    user={user} 
+                    onClose={() => setShowAttendanceModal(false)} 
+                />
+            )}
         </div>
     );
 };

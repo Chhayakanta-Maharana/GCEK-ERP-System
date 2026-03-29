@@ -3,7 +3,8 @@ import { Plus, Trash2, Send, Download, BarChart2, Star } from 'lucide-react';
 import axios from 'axios';
 import { useUser } from '../context/UserContext';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
+import * as XLSX from 'xlsx';
 
 const FeedbackManager = () => {
     const { user } = useUser();

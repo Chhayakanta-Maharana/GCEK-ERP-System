@@ -9,23 +9,53 @@ import StudentManagement from '../components/StudentManagement';
 import AIAssistant from '../components/AIAssistant';
 import FeedbackManager from '../components/FeedbackManager';
 import LeaveApprovals from '../components/LeaveApprovals';
+import LeaveApplication from '../components/LeaveApplication';
 import CourseManagement from '../components/CourseManagement';
 import DashboardHeader from '../components/DashboardHeader';
 import MessagingHub from './MessagingHub';
 import { X, Check } from 'lucide-react';
 import axios from 'axios';
+import StaffAttendanceModal from '../components/StaffAttendanceModal';
 
 const HODDashboard = () => {
-    const { user } = useUser();
+    const { user, loading: authLoading, logout } = useUser();
     const [activeSection, setActiveSection] = useState('overview');
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [showAttendanceModal, setShowAttendanceModal] = useState(false);
+    const [attendanceMarked, setAttendanceMarked] = useState(false);
 
     useEffect(() => {
-        if (user.id && user.role !== 'HOD') {
+        if (!authLoading && user.id && user.role !== 'HOD') {
             window.location.href = '/login';
         }
-    }, [user]);
-    const { logout } = useUser();
+    }, [user, authLoading]);
+
+    useEffect(() => {
+        const checkAttendance = async () => {
+            if (authLoading || !user.id) return;
+            try {
+                const res = await axios.get('http://localhost:5000/api/attendance/staff-summary');
+                const marked = res.data.some(record => record.userId?._id === user.id);
+                setAttendanceMarked(marked);
+                if (!marked) {
+                    setShowAttendanceModal(true);
+                }
+            } catch (err) {
+                console.error("Error checking attendance:", err);
+            }
+        };
+        
+        checkAttendance();
+    }, [user.id, authLoading]);
+
+    if (authLoading) {
+        return (
+            <div className="min-h-screen bg-[#0d121b] flex flex-col items-center justify-center">
+                <div className="size-12 border-4 border-primary border-t-transparent animate-spin rounded-full mb-4"></div>
+                <p className="text-slate-400 font-bold animate-pulse">Restoring Session...</p>
+            </div>
+        );
+    }
 
     // Overview Data States
     const [facultyList, setFacultyList] = useState([]);
@@ -129,6 +159,13 @@ const HODDashboard = () => {
                             <p className="text-sm font-medium">Leave Approvals</p>
                         </div>
                         <div
+                            onClick={() => setActiveSection('academic-leave')}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400 ${activeSection === 'academic-leave' ? 'bg-primary text-white shadow-lg shadow-primary/20' : ''}`}
+                        >
+                            <span className="material-symbols-outlined">event_busy</span>
+                            <p className="text-sm font-medium">Academic Leave</p>
+                        </div>
+                        <div
                             onClick={() => setActiveSection('notice-board')}
                             className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${activeSection === 'notice-board' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-600 dark:text-slate-400'}`}
                         >
@@ -161,9 +198,12 @@ const HODDashboard = () => {
                                 <span className="material-symbols-outlined">settings</span>
                                 <p className="text-sm font-medium">Settings</p>
                             </div>
-                            <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-dark transition-colors cursor-pointer text-slate-600 dark:text-slate-400">
-                                <span className="material-symbols-outlined">help</span>
-                                <p className="text-sm font-medium">Support</p>
+                            <div
+                                onClick={() => logout()}
+                                className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/10 transition-colors cursor-pointer text-rose-600"
+                            >
+                                <span className="material-symbols-outlined">logout</span>
+                                <p className="text-sm font-medium">Sign Out</p>
                             </div>
                         </div>
                     </nav>
@@ -202,11 +242,11 @@ const HODDashboard = () => {
                             {activeSection === 'timetable' ? (
                                 <Timetable />
                             ) : activeSection === 'faculty' ? (
-                            <FacultyManagement />
+                            <FacultyManagement department={user?.department}/>
                         ) : activeSection === 'reports' ? (
                             <ReportsAnalytics />
                         ) : activeSection === 'students' ? (
-                            <StudentManagement />
+                            <StudentManagement branch={user?.department}/>
                         ) : activeSection === 'feedback' ? (
                             <FeedbackManager />
                         ) : activeSection === 'courses' ? (
@@ -215,6 +255,8 @@ const HODDashboard = () => {
                             <LeaveApprovals role="HOD" />
                         ) : activeSection === 'notice-board' ? (
                             <MessagingHub />
+                        ) : activeSection === 'academic-leave' ? (
+                            <LeaveApplication viewRole="HOD" />
                         ) : activeSection === 'settings' || activeSection === 'profile' ? (
                             <ProfileSettings />
 
@@ -472,10 +514,16 @@ const HODDashboard = () => {
                         )
                         }
                         </div>
-                    </div >
-                </main >
-            </div >
-        </div >
+                    </div>
+                </main>
+            </div>
+            {showAttendanceModal && (
+                <StaffAttendanceModal 
+                    user={user} 
+                    onClose={() => setShowAttendanceModal(false)} 
+                />
+            )}
+        </div>
     );
 };
 

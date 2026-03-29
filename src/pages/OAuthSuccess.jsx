@@ -21,9 +21,13 @@ const OAuthSuccess = () => {
             if (teachingAssignmentsStr) {
                 teachingAssignments = JSON.parse(decodeURIComponent(teachingAssignmentsStr));
             }
-        } catch (e) { console.error("Could not parse teaching assignments", e); }
+        } catch (e) {
+            console.error("Could not parse teaching assignments", e);
+        }
 
-        if (token && id && role) {
+        const regdNo = searchParams.get('regdNo');
+        
+        if (token && id && id !== 'null' && role) {
             // Persist the session
             localStorage.setItem('token', token);
             login({ 

@@ -1,14 +1,52 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useUser } from '../context/UserContext';
 import ProfileSettings from '../components/ProfileSettings';
 import LeaveApprovals from '../components/LeaveApprovals';
 import DashboardHeader from '../components/DashboardHeader';
 import { Bell, X, Check } from 'lucide-react';
+import axios from 'axios';
+import StaffAttendanceModal from '../components/StaffAttendanceModal';
 
 const RegistrarDashboard = () => {
     const [activeSection, setActiveSection] = useState('overview');
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-    const { user } = useUser();
+    const { user, loading: authLoading } = useUser();
+    const [showAttendanceModal, setShowAttendanceModal] = useState(false);
+    const [attendanceMarked, setAttendanceMarked] = useState(false);
+
+    useEffect(() => {
+        if (!authLoading && user.id && user.role !== 'Registrar') {
+            window.location.href = '/login';
+        }
+    }, [user, authLoading]);
+
+    useEffect(() => {
+        // Check if staff attendance is marked for today
+        const checkAttendance = async () => {
+            if (authLoading || !user.id) return;
+            try {
+                const res = await axios.get('http://localhost:5000/api/attendance/staff-summary');
+                const marked = res.data.some(record => record.userId?._id === user.id);
+                setAttendanceMarked(marked);
+                if (!marked) {
+                    setShowAttendanceModal(true);
+                }
+            } catch (err) {
+                console.error("Error checking attendance:", err);
+            }
+        };
+        
+        checkAttendance();
+    }, [user.id, authLoading]);
+
+    if (authLoading) {
+        return (
+            <div className="min-h-screen bg-[#0d121b] flex flex-col items-center justify-center">
+                <div className="size-12 border-4 border-indigo-600 border-t-transparent animate-spin rounded-full mb-4"></div>
+                <p className="text-slate-400 font-bold animate-pulse">Restoring Session...</p>
+            </div>
+        );
+    }
     
     return (
         <div className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-display transition-colors duration-200">
@@ -99,6 +137,12 @@ const RegistrarDashboard = () => {
                     </div>
                 </main>
             </div>
+            {showAttendanceModal && (
+                <StaffAttendanceModal 
+                    user={user} 
+                    onClose={() => setShowAttendanceModal(false)} 
+                />
+            )}
         </div>
     );
 };

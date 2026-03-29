@@ -13,20 +13,48 @@ import ProfileSettings from '../components/ProfileSettings';
 import ReportsAnalytics from '../components/ReportsAnalytics';
 import LeaveApplication from '../components/LeaveApplication';
 import LeaveApprovals from '../components/LeaveApprovals';
+import StaffAttendanceModal from '../components/StaffAttendanceModal';
+import axios from 'axios';
 
 const FacultyDashboard = () => {
-    const { user } = useUser();
+    const { user, loading: authLoading } = useUser();
     const [activeSection, setActiveSection] = useState('overview');
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [showAttendanceModal, setShowAttendanceModal] = useState(false);
+    const [attendanceMarked, setAttendanceMarked] = useState(false);
 
     useEffect(() => {
-        if (user.id && (user.role !== 'Faculty' && user.role !== 'HOD')) {
-            // Note: HODs can access Faculty dashboard in some systems, 
-            // but here we follow the provided requirement.
-            // If user and user.role mismatch, redirect.
-            if (user.role !== 'Faculty') window.location.href = '/login';
+        if (!authLoading && user.id && (user.role !== 'Faculty' && user.role !== 'HOD')) {
+            window.location.href = '/login';
         }
-    }, [user]);
+    }, [user, authLoading]);
+
+    useEffect(() => {
+        const checkAttendance = async () => {
+            if (authLoading || !user.id) return;
+            try {
+                const res = await axios.get('http://localhost:5000/api/attendance/staff-summary');
+                const marked = res.data.some(record => record.userId?._id === user.id);
+                setAttendanceMarked(marked);
+                if (!marked) {
+                    setShowAttendanceModal(true);
+                }
+            } catch (err) {
+                console.error("Error checking attendance:", err);
+            }
+        };
+        
+        checkAttendance();
+    }, [user.id, authLoading]);
+
+    if (authLoading) {
+        return (
+            <div className="min-h-screen bg-[#0d121b] flex flex-col items-center justify-center">
+                <div className="size-12 border-4 border-primary border-t-transparent animate-spin rounded-full mb-4"></div>
+                <p className="text-slate-400 font-bold animate-pulse">Restoring Session...</p>
+            </div>
+        );
+    }
 
     // Use /dashboard as base title if overview
 
@@ -202,7 +230,7 @@ const FacultyDashboard = () => {
                                     <AIAssistant />
                                 </div>
                             ) : activeSection === 'academic-leave' ? (
-                                <LeaveApplication />
+                                <LeaveApplication viewRole="Faculty" />
                             ) : activeSection === 'registrar_approvals' && (user?.role?.includes('Registrar') || user?.assignedRole?.includes('Registrar')) ? (
                                 <div className="max-w-4xl mx-auto">
                                     <div className="mb-8">
@@ -372,6 +400,12 @@ const FacultyDashboard = () => {
                     </div>
                 </main>
             </div>
+            {showAttendanceModal && (
+                <StaffAttendanceModal 
+                    user={user} 
+                    onClose={() => setShowAttendanceModal(false)} 
+                />
+            )}
         </div>
     );
 };

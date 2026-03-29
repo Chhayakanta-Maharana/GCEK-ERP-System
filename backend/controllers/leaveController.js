@@ -50,6 +50,18 @@ exports.applyLeave = async (req, res) => {
 
         const documentUrl = `/uploads/${req.file.filename}`;
 
+        // 1. Determine Initial Status and Notification Recipient
+        let initialStatus = 'Pending_HOD';
+        let initialRecipient = 'HOD';
+
+        if (applicantRole === 'Dean' || applicantRole === 'Registrar') {
+            initialStatus = 'Pending_Principal';
+            initialRecipient = 'Principal';
+        } else if (applicantRole === 'HOD') {
+            initialStatus = 'Pending_Registrar';
+            initialRecipient = 'Registrar';
+        }
+
         const leaveApp = new LeaveApplication({
             applicantId,
             applicantName,
@@ -62,22 +74,32 @@ exports.applyLeave = async (req, res) => {
             category: category || 'no',
             specialRecognition: specialRecognition || 'none',
             purpose,
-            documentUrl
+            documentUrl,
+            status: initialStatus
         });
 
         await leaveApp.save();
 
-        // Optionally send a notification to HOD
+        // 2. Send initial notifications
         try {
-            const notif = new Notification({
+            // Notify Approver
+            await Notification.create({
                 leaveId: leaveApp._id,
-                recipient: 'HOD', 
+                recipient: initialRecipient, 
                 title: `New Leave Application (${applicantRole})`,
                 message: `${applicantName} applied for ${durationDays} days leave.`,
                 type: 'LEAVE',
-                branch: branch
+                branch: initialRecipient === 'HOD' ? branch : undefined
             });
-            await notif.save();
+
+            // Notify Applicant
+            await Notification.create({
+                leaveId: leaveApp._id,
+                recipient: applicantId, 
+                title: `Leave Application Submitted`,
+                message: `Your leave application has been submitted and is pending with the ${initialRecipient}.`,
+                type: 'LEAVE_INFO'
+            });
         } catch (err) {
             console.error("Notif error", err);
         }

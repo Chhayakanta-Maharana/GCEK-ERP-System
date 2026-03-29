@@ -3,13 +3,12 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useUser } from '../context/UserContext';
 import axios from "axios";
-
 const Login = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const restrictedTier = location.state?.tier;
 
-    const [accessTier, setAccessTier] = useState(restrictedTier || 'Student Portal');
+    const [accessTier, setAccessTier] = useState(restrictedTier || 'Dean Portal');
     const [department, setDepartment] = useState('CSE'); // Default department
     const [semester, setSemester] = useState('1'); // Default semester
     const [email, setEmail] = useState('');
@@ -18,10 +17,18 @@ const Login = () => {
     const [error, setError] = useState('');
 
     // View State
-    const [viewMode, setViewMode] = useState('login'); // 'login', 'login-otp', 'forgot-password', 'reset-password'
+    const [viewMode, setViewMode] = useState('login'); // 'login', 'login-otp', 'forgot-password', 'reset-password', 'quick-login', 'quick-login-otp'
+    const [loginTab, setLoginTab] = useState('email'); // 'email' | 'quick'
     const [otp, setOtp] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [successMsg, setSuccessMsg] = useState('');
+
+    // Quick Login (Student/Faculty OTP) state
+    const [quickId, setQuickId] = useState('');
+    const [quickEmail, setQuickEmail] = useState('');
+    const [quickType, setQuickType] = useState('Student'); // 'Student' | 'Faculty'
+    const [quickOtp, setQuickOtp] = useState('');
+    const [quickLoading, setQuickLoading] = useState(false);
 
     useEffect(() => {
         if (restrictedTier) {
@@ -134,6 +141,61 @@ const Login = () => {
         }
     };
 
+    // ============ QUICK LOGIN HANDLERS ============
+    const handleQuickLoginRequest = async (e) => {
+        e.preventDefault();
+        setError('');
+        setSuccessMsg('');
+        setQuickLoading(true);
+        try {
+            const response = await axios.post('http://localhost:5000/api/auth/otp-login-request', {
+                id: quickId,
+                email: quickEmail,
+                type: quickType
+            });
+            
+            setSuccessMsg(response.data.message || 'OTP sent successfully!');
+            setViewMode('quick-login-otp');
+        } catch (err) {
+            console.error(err);
+            setError(err.response?.data?.message || 'Failed to send OTP. Check your details.');
+        } finally {
+            setQuickLoading(false);
+        }
+    };
+
+    const handleQuickLoginVerify = async (e) => {
+        e.preventDefault();
+        setError('');
+        setQuickLoading(true);
+        try {
+            const response = await axios.post('http://localhost:5000/api/auth/otp-login-verify', {
+                id: quickId,
+                otp: quickOtp,
+                type: quickType
+            });
+
+            localStorage.setItem('token', response.data.token);
+            login({
+                id: response.data.user.id,
+                name: response.data.user.name,
+                role: response.data.user.role,
+                email: response.data.user.email,
+                assignedRole: response.data.user.assignedRole,
+                department: response.data.user.department,
+                regdNo: response.data.user.regdNo,
+                facultyId: response.data.user.facultyId
+            });
+            const dest = response.data.user.role === 'Faculty' ? '/faculty' : '/student';
+            navigate(dest);
+        } catch (err) {
+            console.error(err);
+            setError(err.response?.data?.message || err.message || 'Invalid or expired OTP.');
+        } finally {
+            setQuickLoading(false);
+        }
+    };
+
     const handleForgotPassword = async (e) => {
         e.preventDefault();
         setError('');
@@ -177,27 +239,32 @@ const Login = () => {
                     </div>
                 </div>
 
-                {/* Tab Indicator */}
-                {(viewMode === 'login' || viewMode === 'forgot-password') && (
+                {/* Tab Indicator - only show on normal login views */}
+                {(viewMode === 'login' || viewMode === 'forgot-password' || viewMode === 'quick-login' || viewMode === 'quick-login-otp') && (
                     <div className="px-6 pt-6">
-                        <div className="flex gap-0 relative">
+                        <div className="flex gap-0 relative bg-gray-100 dark:bg-surface-dark rounded-xl p-1">
                             <button
-                                className="flex-1 pb-3 font-bold text-sm uppercase tracking-wider text-primary dark:text-accent-neon relative z-10"
+                                type="button"
+                                onClick={() => { setLoginTab('email'); setViewMode('login'); setError(''); setSuccessMsg(''); }}
+                                className={`flex-1 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all ${
+                                    loginTab === 'email'
+                                        ? 'bg-white dark:bg-background-dark text-primary dark:text-accent-neon shadow-sm'
+                                        : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'
+                                }`}
                             >
-                                {viewMode === 'forgot-password' ? 'Reset Password' : 'Login'}
+                                Email / Password
                             </button>
-                            {viewMode === 'login' && (
-                                <button
-                                    onClick={() => navigate('/signin')}
-                                    className="flex-1 pb-3 font-bold text-sm uppercase tracking-wider text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-300 transition-colors relative z-10 cursor-pointer"
-                                >
-                                    Sign In
-                                </button>
-                            )}
-                            {/* Blue Line Indicator */}
-                            <div
-                                className={`absolute bottom-0 left-0 h-1 bg-gradient-to-r from-primary to-accent-neon transition-all duration-300 ease-in-out ${viewMode === 'forgot-password' ? 'w-full' : 'w-1/2'}`}
-                            />
+                            <button
+                                type="button"
+                                onClick={() => { setLoginTab('quick'); setViewMode('quick-login'); setError(''); setSuccessMsg(''); }}
+                                className={`flex-1 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all ${
+                                    loginTab === 'quick'
+                                        ? 'bg-white dark:bg-background-dark text-primary dark:text-accent-neon shadow-sm'
+                                        : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'
+                                }`}
+                            >
+                                Student / Faculty Login
+                            </button>
                         </div>
                     </div>
                 )}
@@ -235,8 +302,6 @@ const Login = () => {
                                     <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">{restrictedTier}</option>
                                 ) : (
                                     <>
-                                        <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Student Portal</option>
-                                        <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Faculty Portal</option>
                                         <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Dean Portal</option>
                                         <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Hod Portal</option>
                                         <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Principal Portal</option>
@@ -245,8 +310,8 @@ const Login = () => {
                             </select>
                         </div>
 
-                        {/* Department / Branch Dropdown (Conditional) */}
-                        {(accessTier === 'Faculty Portal' || accessTier === 'Hod Portal' || accessTier === 'Student Portal') && (
+                        {/* Department / Branch Dropdown - for HOD */}
+                        {accessTier === 'Hod Portal' && (
                             <div>
                                 <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2">
                                     Department / Branch
@@ -261,26 +326,6 @@ const Login = () => {
                                     <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Electrical</option>
                                     <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Civil</option>
                                     <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Basic Science and Humanities</option>
-                                </select>
-                            </div>
-                        )}
-
-                        {/* Semester Dropdown (Conditional) */}
-                        {accessTier === 'Student Portal' && (
-                            <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2">
-                                    Current Semester
-                                </label>
-                                <select
-                                    value={semester}
-                                    onChange={(e) => setSemester(e.target.value)}
-                                    className="w-full px-4 py-3 bg-gray-100 dark:bg-surface-dark border border-gray-300 dark:border-white/10 rounded-lg text-[#0d121b] dark:text-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all cursor-pointer"
-                                >
-                                    {[1, 2, 3, 4, 5, 6, 7, 8].map(sem => (
-                                        <option key={sem} value={sem} className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">
-                                            Semester {sem}
-                                        </option>
-                                    ))}
                                 </select>
                             </div>
                         )}
@@ -369,6 +414,81 @@ const Login = () => {
                             </svg>
                             Continue with Google
                         </a>
+                    </form>
+                ) : viewMode === 'quick-login' ? (
+                    /* ===== QUICK LOGIN (Student / Faculty OTP) ===== */
+                    <form onSubmit={handleQuickLoginRequest} className="p-6 space-y-5">
+                        <div className="flex rounded-xl overflow-hidden border border-gray-200 dark:border-border-dark">
+                            <button
+                                type="button"
+                                onClick={() => setQuickType('Student')}
+                                className={`flex-1 py-2.5 text-sm font-bold transition-colors ${
+                                    quickType === 'Student'
+                                        ? 'bg-primary text-white'
+                                        : 'bg-gray-50 dark:bg-surface-dark text-gray-500 dark:text-gray-400'
+                                }`}
+                            >🎓 Student</button>
+                            <button
+                                type="button"
+                                onClick={() => setQuickType('Faculty')}
+                                className={`flex-1 py-2.5 text-sm font-bold transition-colors ${
+                                    quickType === 'Faculty'
+                                        ? 'bg-primary text-white'
+                                        : 'bg-gray-50 dark:bg-surface-dark text-gray-500 dark:text-gray-400'
+                                }`}
+                            >👨‍🏫 Faculty</button>
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2">
+                                {quickType === 'Student' ? 'Registration No.' : 'Faculty ID'}
+                            </label>
+                            <input required type="text"
+                                placeholder={quickType === 'Student' ? 'e.g. 210123001' : 'e.g. FAC123'}
+                                value={quickId}
+                                onChange={e => setQuickId(e.target.value)}
+                                className="w-full px-4 py-3 bg-gray-100 dark:bg-white/5 border border-gray-300 dark:border-white/10 rounded-lg text-[#0d121b] dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary transition-all font-mono" />
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2">Registered Email</label>
+                            <input required type="email" placeholder="example@gcekbpatna.ac.in" value={quickEmail}
+                                onChange={e => setQuickEmail(e.target.value)}
+                                className="w-full px-4 py-3 bg-gray-100 dark:bg-white/5 border border-gray-300 dark:border-white/10 rounded-lg text-[#0d121b] dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary transition-all" />
+                        </div>
+
+                        <button type="submit" disabled={quickLoading}
+                            className="w-full h-12 bg-gradient-to-r from-primary to-accent-neon text-white font-bold rounded-lg hover:brightness-110 transition-all mt-2 cursor-pointer disabled:opacity-60">
+                            {quickLoading ? 'Sending OTP...' : 'Send OTP via Email'}
+                        </button>
+                    </form>
+                ) : viewMode === 'quick-login-otp' ? (
+                    /* ===== QUICK LOGIN OTP VERIFY ===== */
+                    <form onSubmit={handleQuickLoginVerify} className="p-6 space-y-6">
+                        <div className="text-center mb-4">
+                            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <span className="material-symbols-outlined text-3xl text-primary">smartphone</span>
+                            </div>
+                            <h3 className="text-xl font-bold text-[#0d121b] dark:text-white mb-1">Enter Your OTP</h3>
+                            <p className="text-sm text-gray-500 dark:text-gray-400">Check your registered email inbox</p>
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2">6-Digit OTP</label>
+                            <input required type="text" placeholder="123456" value={quickOtp}
+                                onChange={e => setQuickOtp(e.target.value)}
+                                maxLength={6}
+                                className="w-full px-4 py-3 text-center tracking-[0.5em] text-2xl font-bold bg-gray-100 dark:bg-white/5 border border-gray-300 dark:border-white/10 rounded-lg text-[#0d121b] dark:text-white focus:outline-none focus:ring-2 focus:ring-primary transition-all" />
+                        </div>
+
+                        <button type="submit" disabled={quickLoading}
+                            className="w-full h-12 bg-gradient-to-r from-primary to-accent-neon text-white font-bold rounded-lg hover:brightness-110 transition-all cursor-pointer disabled:opacity-60">
+                            {quickLoading ? 'Verifying...' : 'Verify & Login'}
+                        </button>
+                        <button type="button" onClick={() => { setViewMode('quick-login'); setError(''); setSuccessMsg(''); }}
+                            className="w-full h-12 bg-transparent border border-gray-300 dark:border-white/10 text-gray-600 dark:text-gray-400 font-bold rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 transition-all cursor-pointer">
+                            ← Change Details
+                        </button>
                     </form>
                 ) : viewMode === 'login-otp' ? (
                     <form onSubmit={handleVerifyOtp} className="p-6 space-y-6">

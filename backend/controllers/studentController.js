@@ -2,6 +2,7 @@ const Student = require('../models/Student');
 const fs = require('fs');
 const xlsx = require('xlsx');
 const pdfParse = require('pdf-parse');
+const { adminCreateUserHelper } = require('./authController');
 
 exports.uploadStudentsFile = async (req, res) => {
     try {
@@ -23,7 +24,12 @@ exports.uploadStudentsFile = async (req, res) => {
                 const row = data[i];
                 // Try grabbing at least two columns
                 if (row.length >= 2 && row[0]) {
-                    parsedStudents.push({ regdNo: String(row[0]).trim(), name: String(row[1]).trim() });
+                    parsedStudents.push({ 
+                        regdNo: String(row[0]).trim(), 
+                        name: String(row[1]).trim(),
+                        phoneNumber: row[2] ? String(row[2]).trim() : '',
+                        email: row[3] ? String(row[3]).trim() : ''
+                    });
                 }
             }
         }
@@ -36,7 +42,11 @@ exports.uploadStudentsFile = async (req, res) => {
             lines.forEach(line => {
                 const match = line.match(studentRegex);
                 if (match) {
-                    parsedStudents.push({ regdNo: match[1].trim(), name: match[2].trim() });
+                    parsedStudents.push({ 
+                        regdNo: match[1].trim(), 
+                        name: match[2].trim(),
+                        phoneNumber: '' // PDF regex usually doesn't have phone
+                    });
                 }
             });
         } else {
@@ -54,12 +64,26 @@ exports.uploadStudentsFile = async (req, res) => {
         const studentDocs = parsedStudents.map(s => ({
             name: s.name,
             regdNo: s.regdNo,
+            phoneNumber: s.phoneNumber,
+            email: s.email,
             branch,
             semester,
             section
         }));
 
         await Student.insertMany(studentDocs);
+
+        // Create User records for these students so they can login
+        for (const s of studentDocs) {
+            await adminCreateUserHelper({
+                fullName: s.name,
+                email: s.email || `${s.regdNo}@gcekbpatna.ac.in`, // Use provided email or fallback
+                role: 'Student',
+                department: s.branch,
+                regdNo: s.regdNo,
+                phone: s.phoneNumber
+            });
+        }
 
         if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
 
@@ -86,12 +110,26 @@ exports.bulkImportStudents = async (req, res) => {
         const studentDocs = students.map(s => ({
             name: s.name,
             regdNo: s.regdNo,
+            phoneNumber: s.phoneNumber,
+            email: s.email,
             branch,
             semester,
             section
         }));
 
         await Student.insertMany(studentDocs);
+
+        // Create User records for these students so they can login
+        for (const s of studentDocs) {
+            await adminCreateUserHelper({
+                fullName: s.name,
+                email: s.email || `${s.regdNo}@gcekbpatna.ac.in`, // Use explicitly provided email or fallback
+                role: 'Student',
+                department: s.branch,
+                regdNo: s.regdNo,
+                phone: s.phoneNumber
+            });
+        }
 
         res.status(201).json({ message: "Students imported successfully.", count: studentDocs.length });
     } catch (error) {
@@ -139,3 +177,4 @@ exports.getStudentsByClass = async (req, res) => {
         res.status(500).json({ message: "Server error fetching students.", error: error.message });
     }
 };
+

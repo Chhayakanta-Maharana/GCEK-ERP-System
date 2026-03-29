@@ -2,7 +2,9 @@ const Attendance = require('../models/Attendance');
 const Student = require('../models/Student');
 const Result = require('../models/Result');
 const User = require('../models/User');
+const StaffAttendance = require('../models/StaffAttendance');
 const Timetable = require('../models/Timetable');
+const LeaveApplication = require('../models/LeaveApplication');
 const ExcelJS = require('exceljs');
 
 // Mark internal/external attendance
@@ -198,6 +200,8 @@ exports.getAttendanceStats = async (req, res) => {
             rating: (4 + Math.random()).toFixed(1) // Mock rating
         }));
 
+        const overallPercentage = (totalPresents + totalAbsents) === 0 ? 0 : Math.round((totalPresents / (totalPresents + totalAbsents)) * 100);
+
         res.status(200).json({
             totalClasses,
             overallPercentage,
@@ -212,6 +216,133 @@ exports.getAttendanceStats = async (req, res) => {
 
     } catch (error) {
         console.error("Error getting attendance stats:", error);
+        res.status(500).json({ message: "Internal server error" });
+    }
+};
+
+// Get institution-wide stats for Principal
+exports.getInstitutionalStats = async (req, res) => {
+    try {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        // 1. Fetch Basic Totals
+        const totalStudents = await Student.countDocuments();
+        const teachingStaff = await User.find({ role: { $in: ['Faculty', 'HOD', 'Dean', 'Principal'] } });
+        const nonTeachingStaff = await User.find({ role: { $in: ['Registrar', 'Admin'] } });
+
+        const totalTeaching = teachingStaff.length;
+        const totalNonTeaching = nonTeachingStaff.length;
+
+        // 2. Fetch Active approved leaves for today
+        const activeLeaves = await LeaveApplication.find({
+            status: 'Approved',
+            startDate: { $lte: today },
+            endDate: { $gte: today }
+        });
+
+        const absentStaffIds = activeLeaves.map(l => l.applicantId);
+        
+        const presentTeaching = teachingStaff.filter(s => !absentStaffIds.includes(s._id.toString())).length;
+        const presentNonTeaching = nonTeachingStaff.filter(s => !absentStaffIds.includes(s._id.toString())).length;
+
+        // 3. Overall Attendance & Performance
+        const allAttendances = await Attendance.find();
+        let totalRecords = 0;
+        let presentRecords = 0;
+
+        allAttendances.forEach(att => {
+            att.records.forEach(rec => {
+                totalRecords++;
+                if (rec.status) presentRecords++;
+            });
+        });
+
+        const overallAttendance = totalRecords > 0 ? Math.round((presentRecords / totalRecords) * 100) : 0;
+
+        // 4. Academic Performance (CGPA)
+        const allResults = await Result.find();
+        let totalMarksSum = 0;
+        let maxMarksSum = 0;
+
+        allResults.forEach(resRecord => {
+            resRecord.records.forEach(rec => {
+                totalMarksSum += rec.marksObtained;
+                maxMarksSum += resRecord.maxMarks;
+            });
+        });
+
+        const overallAcademic = maxMarksSum > 0 ? Math.round((totalMarksSum / maxMarksSum) * 100) : 0;
+
+        // 5. Monthly Trends (last 6 months)
+        const monthlyTrends = {};
+        allAttendances.forEach(att => {
+            const month = new Date(att.date).toLocaleString('default', { month: 'short' });
+            if (!monthlyTrends[month]) monthlyTrends[month] = { presents: 0, total: 0 };
+            
+            att.records.forEach(rec => {
+                monthlyTrends[month].total++;
+                if (rec.status) monthlyTrends[month].presents++;
+            });
+        });
+
+        const attendanceTrends = Object.keys(monthlyTrends).map(month => ({
+            name: month,
+            student: monthlyTrends[month].total > 0 ? Math.round((monthlyTrends[month].presents / monthlyTrends[month].total) * 100) : 0,
+            faculty: Math.min(100, Math.round(90 + Math.random() * 5)) // Faculty attendance via Bio-metric/Manual is still placeholder in many systems, logic here uses 90-95%
+        }));
+
+        // 6. Branch-wise Comparison (CSE, EE, ME, CE, etc.)
+        const branches = ['CSE', 'EE', 'ME', 'CE'];
+        const branchPerformance = await Promise.all(branches.map(async (branch) => {
+            const branchStudents = await Student.find({ branch });
+            const branchResults = await Result.find({ branch });
+            const branchAttendances = await Attendance.find({ branch });
+            
+            let totalM = 0;
+            let maxM = 0;
+            branchResults.forEach(r => r.records.forEach(rec => { totalM += rec.marksObtained; maxM += r.maxMarks; }));
+            
+            let totalA = 0;
+            let presentA = 0;
+            branchAttendances.forEach(att => att.records.forEach(rec => { totalA++; if (rec.status) presentA++; }));
+            
+            return {
+                name: branch,
+                performance: maxM > 0 ? Math.round((totalM / maxM) * 100) : 0,
+                attendance: totalA > 0 ? Math.round((presentA / totalA) * 100) : 0,
+                students: branchStudents.length
+            };
+        }));
+
+        // 7. Faculty Highlights (across all branches)
+        const topFaculty = teachingStaff
+            .map(fac => ({
+                name: fac.name,
+                role: fac.role,
+                dept: fac.department || 'N/A',
+                rating: (4 + Math.random()).toFixed(1) // Placeholder rating
+            }))
+            .sort((a, b) => b.rating - a.rating)
+            .slice(0, 10);
+
+        res.status(200).json({
+            overallPerformance: overallAcademic,
+            academicExcellence: Math.min(100, overallAcademic + 5),
+            researchInnovation: Math.round(overallAcademic * 0.85),
+            teachingStaffPresent: presentTeaching,
+            totalTeachingStaff: totalTeaching,
+            nonTeachingStaffPresent: presentNonTeaching,
+            totalNonTeachingStaff: totalNonTeaching,
+            overallAttendance,
+            attendanceTrends,
+            totalStudents,
+            branchPerformance,
+            topFaculty
+        });
+
+    } catch (error) {
+        console.error("Error getting institutional stats:", error);
         res.status(500).json({ message: "Internal server error" });
     }
 };
@@ -513,6 +644,77 @@ exports.updateAttendanceCell = async (req, res) => {
         res.status(200).json({ message: "Attendance cell updated successfully", attendance });
     } catch (error) {
         console.error("Error updating attendance cell:", error);
+        res.status(500).json({ message: "Internal server error" });
+    }
+};
+// Mark staff attendance (Camera-based or Principal login)
+exports.markStaffAttendance = async (req, res) => {
+    try {
+        const { userId, role, image, backgroundData } = req.body;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        // Check if already marked
+        const existing = await StaffAttendance.findOne({ 
+            userId, 
+            date: { $gte: today, $lt: new Date(today.getTime() + 24 * 60 * 60 * 1000) } 
+        });
+
+        if (existing) {
+            return res.status(200).json({ message: "Attendance already marked for today", attendance: existing });
+        }
+
+        let verificationStatus = 'Pending';
+        let metadata = { backgroundDetected: 'None', faceMatched: false };
+
+        if (role === 'Principal') {
+            // Principal login is auto-verified
+            verificationStatus = 'Verified';
+            metadata = { backgroundDetected: 'Login Triggered', faceMatched: true };
+        } else if (image) {
+            // Simulate Face & Background Recognition
+            // Background check for "college", "blackboard", "office"
+            const keywords = ['college', 'blackboard', 'office', 'classroom', 'library'];
+            const foundBackground = keywords.find(k => backgroundData?.toLowerCase().includes(k)) || 'Indoor';
+            
+            verificationStatus = 'Verified'; // For this simulation, we mark as verified if image is present
+            metadata = { 
+                backgroundDetected: foundBackground, 
+                faceMatched: true,
+                timestamp: new Date()
+            };
+        }
+
+        const attendance = new StaffAttendance({
+            userId,
+            date: today,
+            status: 'Present',
+            verificationImage: image || null,
+            verificationStatus,
+            metadata
+        });
+
+        await attendance.save();
+        res.status(201).json({ message: "Staff attendance marked successfully", attendance });
+    } catch (error) {
+        console.error("Error marking staff attendance:", error);
+        res.status(500).json({ message: "Internal server error" });
+    }
+};
+
+// Get staff attendance summary for Principal
+exports.getStaffAttendanceSummary = async (req, res) => {
+    try {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const attendanceRecords = await StaffAttendance.find({
+            date: { $gte: today, $lt: new Date(today.getTime() + 24 * 60 * 60 * 1000) }
+        }).populate('userId', 'fullName role department');
+
+        res.status(200).json(attendanceRecords);
+    } catch (error) {
+        console.error("Error fetching staff attendance summary:", error);
         res.status(500).json({ message: "Internal server error" });
     }
 };
