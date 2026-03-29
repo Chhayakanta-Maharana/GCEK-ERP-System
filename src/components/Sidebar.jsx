@@ -69,7 +69,7 @@ const Sidebar = ({ activeTab, onTabChange, isOpen, onClose }) => {
                     <div className="flex items-center gap-3">
                         <div
                             className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-10"
-                            style={{ backgroundImage: `url("${user.profileImage}")` }}
+                            style={{ backgroundImage: `url("${user?.profileImage}")` }}
                         ></div>
                         <div className="flex flex-col overflow-hidden">
                             <h1 className="text-white text-sm font-semibold truncate">{user.name}</h1>

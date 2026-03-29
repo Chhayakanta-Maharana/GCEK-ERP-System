@@ -60,6 +60,7 @@ app.use("/api/feedback", require("./routes/feedbackRoutes"));
 app.use("/api/notifications", require("./routes/notificationRoutes"));
 app.use("/api/leaves", require("./routes/leaveRoutes"));
 app.use("/api/notices", require("./routes/noticeRoutes"));
+app.use("/api/semester-results", require("./routes/semesterResultRoutes"));
 
 // Serve uploaded documents natively via express
 const path = require('path');

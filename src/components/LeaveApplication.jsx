@@ -5,37 +5,64 @@ import { useUser } from '../context/UserContext';
 /* ─────────────── helpers ─────────────── */
 const getProgressWidth = (leave) => {
     if (leave?.status === 'Rejected') return '0%';
-    const isFaculty = leave?.applicantRole === 'Faculty';
-    const order = isFaculty 
-        ? ['Pending_HOD', 'Pending_Registrar', 'Pending_Principal', 'Approved']
-        : ['Pending_HOD', 'Pending_Dean', 'Pending_Principal', 'Approved'];
+    const role = leave?.applicantRole;
+    
+    let order = [];
+    let widths = [];
+    
+    if (role === 'Dean') {
+        order = ['Pending_Principal', 'Approved'];
+        widths = ['50%', '100%'];
+    } else if (role === 'HOD') {
+        order = ['Pending_Registrar', 'Pending_Principal', 'Approved'];
+        widths = ['25%', '75%', '100%'];
+    } else if (role === 'Faculty') {
+        order = ['Pending_HOD', 'Pending_Registrar', 'Pending_Principal', 'Approved'];
+        widths = ['12.5%', '37.5%', '62.5%', '100%'];
+    } else {
+        order = ['Pending_HOD', 'Pending_Dean', 'Pending_Principal', 'Approved'];
+        widths = ['12.5%', '37.5%', '62.5%', '100%'];
+    }
     
     const idx = order.indexOf(leave?.status);
     if (idx === -1) return '0%';
-    
-    const widths = ['12.5%', '37.5%', '62.5%', '100%'];
     return widths[idx];
 };
 
 const getStepStatus = (index, leave) => {
     if (index === 0) return 'completed';
 
-    const isFaculty = leave?.applicantRole === 'Faculty';
-    const order = isFaculty 
-        ? ['Pending_HOD', 'Pending_Registrar', 'Pending_Principal', 'Approved']
-        : ['Pending_HOD', 'Pending_Dean', 'Pending_Principal', 'Approved'];
+    const role = leave?.applicantRole;
+    let order = [];
+    
+    if (role === 'Dean') {
+        order = ['Pending_Principal', 'Approved'];
+    } else if (role === 'HOD') {
+        order = ['Pending_Registrar', 'Pending_Principal', 'Approved'];
+    } else if (role === 'Faculty') {
+        order = ['Pending_HOD', 'Pending_Registrar', 'Pending_Principal', 'Approved'];
+    } else {
+        order = ['Pending_HOD', 'Pending_Dean', 'Pending_Principal', 'Approved'];
+    }
     
     const currentIdx = order.indexOf(leave?.status);
 
     if (leave?.status === 'Rejected') {
         const reason = leave.rejectionReason?.toLowerCase() || '';
-        let rejStep = 1; // Default HOD
-        if (isFaculty) {
+        let rejStep = 1; // Default next level
+        
+        if (role === 'Dean') {
+            rejStep = 1; // Principal
+        } else if (role === 'HOD') {
+            if (reason.includes('registrar')) rejStep = 1;
+            if (reason.includes('principal')) rejStep = 2;
+        } else if (role === 'Faculty') {
             if (reason.includes('registrar')) rejStep = 2;
+            if (reason.includes('principal')) rejStep = 3;
         } else {
             if (reason.includes('dean')) rejStep = 2;
+            if (reason.includes('principal')) rejStep = 3;
         }
-        if (reason.includes('principal')) rejStep = 3;
         
         if (index === rejStep) return 'rejected';
         if (index < rejStep) return 'completed';
@@ -118,7 +145,7 @@ const StepCard = ({ step, status }) => {
 };
 
 /* ─────────────── main component ─────────────── */
-const LeaveApplication = () => {
+const LeaveApplication = ({ viewRole }) => {
     const { user } = useUser();
     const [purpose, setPurpose]                   = useState('');
     const [startDate, setStartDate]               = useState('');
@@ -175,7 +202,7 @@ const LeaveApplication = () => {
             const fd = new FormData();
             fd.append('applicantId',   user?.regdNo || user?.id || user?._id || 'user-1');
             fd.append('applicantName', user?.name || user?.fullName || 'User');
-            fd.append('applicantRole', user?.role || 'Student');
+            fd.append('applicantRole', viewRole || user?.role || 'Student');
             fd.append('branch',        user?.department ? user.department.split(' ')[0] : 'CSE');
             fd.append('semester',      user?.semester || (user?.role === 'Faculty' ? 'N/A' : '1st Sem'));
             fd.append('startDate',     startDate);
@@ -198,18 +225,41 @@ const LeaveApplication = () => {
     const isFormEdited = startDate !== '' || endDate !== '' || purpose !== '' || documentFile !== null;
 
     /* hierarchy steps */
-    const isFaculty = user?.role === 'Faculty' || latestLeave?.applicantRole === 'Faculty';
-    const steps = [
-        { id: 'applicant', label: isFaculty ? 'Faculty' : 'Student', sub: 'SUBMITTED',          icon: 'person'        },
-        { id: 'hod',       label: 'HOD',                              sub: 'DEPT. VERIFICATION', icon: 'account_balance' },
-        {
-            id: isFaculty ? 'registrar' : 'dean',
-            label: isFaculty ? 'Registrar' : 'Dean',
-            sub: isFaculty ? 'OFFICE AUDIT' : 'INSTITUTIONAL AUDIT',
-            icon: isFaculty ? 'shield_person' : 'verified'
-        },
-        { id: 'principal', label: 'Principal',                        sub: 'FINAL SANCTION',     icon: 'verified_user' },
-    ];
+    const role = viewRole || user?.role || latestLeave?.applicantRole;
+    const isFacultyRole = role === 'Faculty';
+    const isHODRole = role === 'HOD';
+    const isDeanRole = role === 'Dean';
+
+    let steps = [];
+    if (isDeanRole) {
+        steps = [
+            { id: 'applicant', label: 'Dean', sub: 'SUBMITTED', icon: 'person' },
+            { id: 'principal', label: 'Principal', sub: 'FINAL SANCTION', icon: 'verified_user' },
+        ];
+    } else if (isHODRole) {
+        steps = [
+            { id: 'applicant', label: 'HOD', sub: 'SUBMITTED', icon: 'account_box' },
+            { id: 'registrar', label: 'Registrar', sub: 'OFFICE AUDIT', icon: 'shield_person' },
+            { id: 'principal', label: 'Principal', sub: 'FINAL SANCTION', icon: 'verified_user' },
+        ];
+    } else {
+        steps = [
+            { 
+                id: 'applicant', 
+                label: isFacultyRole ? 'Faculty' : 'Student', 
+                sub: 'SUBMITTED', 
+                icon: 'person' 
+            },
+            { id: 'hod', label: 'HOD', sub: 'DEPT. VERIFICATION', icon: 'account_balance' },
+            {
+                id: isFacultyRole ? 'registrar' : 'dean',
+                label: isFacultyRole ? 'Registrar' : 'Dean',
+                sub: isFacultyRole ? 'OFFICE AUDIT' : 'INSTITUTIONAL AUDIT',
+                icon: isFacultyRole ? 'shield_person' : 'verified'
+            },
+            { id: 'principal', label: 'Principal', sub: 'FINAL SANCTION', icon: 'verified_user' },
+        ];
+    }
 
     /* shared input classes */
     const inputCls = "w-full glass-input rounded-2xl text-slate-200 font-medium outline-none transition-all duration-300 py-4 px-4";
@@ -338,8 +388,9 @@ const LeaveApplication = () => {
                                                 value={specialRecognition} onChange={(e) => setSpecialRecognition(e.target.value)}
                                             >
                                                 <option value="none">Not Applicable</option>
-                                                {isFaculty ? (
+                                                {isFacultyRole ? (
                                                     <>
+                                                        <option value="academic">Academic / Duty Leave</option>
                                                         <option value="annual">Annual Leave</option>
                                                         <option value="emergency">Emergency Leave</option>
                                                         <option value="institutional_duty">Institutional Duty</option>
@@ -349,6 +400,7 @@ const LeaveApplication = () => {
                                                     </>
                                                 ) : (
                                                     <>
+                                                        <option value="academic">Academic / Duty Leave</option>
                                                         <option value="ncc">National Cadet Corps (NCC)</option>
                                                         <option value="sports">University Sports Representation</option>
                                                         <option value="others">Institutional Duty</option>
@@ -519,7 +571,7 @@ const LeaveApplication = () => {
                                 />
                             </div>
 
-                            <div className="relative z-10 grid grid-cols-2 md:grid-cols-4 gap-6">
+                            <div className={`relative z-10 grid gap-6 ${isDeanRole ? 'grid-cols-2 max-w-xl mx-auto' : isHODRole ? 'grid-cols-3 max-w-3xl mx-auto' : 'grid-cols-2 md:grid-cols-4'}`}>
                                 {steps.map((step, i) => (
                                     <StepCard key={step.id} step={step} status={getStepStatus(i, latestLeave)} />
                                 ))}

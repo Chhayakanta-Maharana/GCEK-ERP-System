@@ -1,5 +1,7 @@
 const FeedbackForm = require('../models/FeedbackForm');
 const FeedbackResponse = require('../models/FeedbackResponse');
+const Attendance = require('../models/Attendance');
+const User = require('../models/User');
 
 // Create a new feedback form (Faculty)
 exports.createForm = async (req, res) => {
@@ -204,6 +206,67 @@ exports.deleteForm = async (req, res) => {
         res.status(200).json({ message: 'Form deleted successfully' });
     } catch (error) {
         console.error('Error deleting form:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// Get performance metrics for all faculty (Principal view)
+exports.getFacultyPerformanceMetrics = async (req, res) => {
+    try {
+        const { branch } = req.query;
+        let query = { role: { $regex: /faculty/i } };
+        if (branch) query.department = branch;
+
+        const facultyList = await User.find(query).select('fullName role department teachingAssignments');
+        
+        const metrics = await Promise.all(facultyList.map(async (fac) => {
+            // 1. Calculate Ratings from Feedback
+            const forms = await FeedbackForm.find({ facultyId: fac._id });
+            const formIds = forms.map(f => f._id);
+            const responses = await FeedbackResponse.find({ formId: { $in: formIds } });
+
+            let totalScore = 0;
+            let totalQuestions = 0;
+
+            responses.forEach(resp => {
+                resp.answers.forEach(ans => {
+                    // Assuming star ratings are stored as numbers 1-5
+                    if (typeof ans.answer === 'number') {
+                        totalScore += ans.answer;
+                        totalQuestions++;
+                    } else if (!isNaN(parseInt(ans.answer))) {
+                        totalScore += parseInt(ans.answer);
+                        totalQuestions++;
+                    }
+                });
+            });
+
+            const avgRating = totalQuestions > 0 ? (totalScore / totalQuestions).toFixed(1) : "N/A";
+
+            // 2. Count Classes Taken from Attendance
+            const classesTaken = await Attendance.countDocuments({ facultyId: fac._id });
+
+            // 3. Determine Status
+            let status = 'Standard';
+            if (avgRating >= 4.5) status = 'Outstanding';
+            else if (avgRating >= 4.0) status = 'Excellent';
+            else if (avgRating >= 3.0) status = 'Good';
+            else if (avgRating !== "N/A") status = 'Needs Improvement';
+
+            return {
+                id: fac._id,
+                name: fac.fullName,
+                role: fac.role,
+                dept: fac.department || "General",
+                rating: avgRating,
+                classes: classesTaken,
+                status
+            };
+        }));
+
+        res.status(200).json(metrics);
+    } catch (error) {
+        console.error('Error fetching faculty metrics:', error);
         res.status(500).json({ message: 'Server error' });
     }
 };

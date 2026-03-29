@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const LeaveApplicationSchema = new mongoose.Schema({
     applicantId: { type: String, required: true }, // regdNo for students, _id for faculty
     applicantName: { type: String, required: true },
-    applicantRole: { type: String, required: true, enum: ['Student', 'Faculty'], default: 'Student' },
+    applicantRole: { type: String, required: true, enum: ['Student', 'Faculty', 'HOD', 'Dean', 'Principal', 'Registrar'], default: 'Student' },
     branch: { type: String, required: true },
     semester: { type: String }, // Optional for faculty
     startDate: { type: Date, required: true },

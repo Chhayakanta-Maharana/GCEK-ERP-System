@@ -43,9 +43,8 @@ const Timetable = () => {
         }));
     };
 
-    // Determine if the user is a student (to lock filters)
-    const isStudent = user?.accessInfo?.tier === 'Student Portal' || user?.role?.includes('Student');
-    const canChangeFilters = !isStudent;
+    // Everyone can change semesters and sections to view other schedules
+    const canChangeFilters = true;
 
     // Check if user is HOD/Dean and set their branch
     const isHodOrDean = user?.accessInfo?.tier && ['Hod Portal', 'Dean Portal', 'Principal Portal'].includes(user.accessInfo.tier);
@@ -265,14 +264,22 @@ const Timetable = () => {
     };
 
     // canEdit: user has permission AND (is not branch-scoped, OR is on their own branch, OR their branch couldn't be determined)
-    const hasEditPermission = user?.assignedRole === 'TimeTable Management' || user?.role === 'TimeTable Management';
+    // New Requirement: Only 'Dean UG PG' can edit if the role is Dean.
+    const isDeanUGPG = user?.role === 'Dean' && (user.fullName === 'Dean UG PG' || user.name === 'Dean UG PG');
+    const isPrincipalRole = user?.role === 'Principal';
+    
+    // Deans who are NOT UG PG should be restricted to read-only even if they are 'Deans'
+    const hasEditPermission = (user?.assignedRole === 'TimeTable Management' || user?.role === 'TimeTable Management' || isDeanUGPG || isPrincipalRole);
+    
     const canEdit = hasEditPermission && (
-        !isBranchScopedEditor ||           // Dean/Principal: always allowed
+        (user?.role === 'Dean' ? isDeanUGPG : true) && // If Dean, must be UG PG
+        (!isBranchScopedEditor ||           // Dean/Principal: always allowed
         !userBranch ||                     // department not resolved: allow rather than silently block
         selectedBranch === userBranch      // Faculty/HOD: only their own branch
+        )
     );
-    // canChangeBranch: branch-scoped faculty/HOD cannot change their branch
-    const canChangeBranch = canChangeFilters && !isBranchScopedEditor;
+    // canChangeBranch: Only Dean and Principal can view cross-branch timetables freely
+    const canChangeBranch = isDeanOrPrincipal;
 
     // Slot Management Logic
     const handleSlotUpdate = (id, field, value) => {
@@ -330,7 +337,7 @@ const Timetable = () => {
                         disabled={!canChangeBranch}
                         className={`px-3 py-2 rounded-lg bg-gray-100 dark:bg-white/5 border-none text-sm text-gray-900 dark:text-white ${!canChangeBranch ? 'opacity-70 cursor-not-allowed' : ''}`}
                     >
-                        {isBranchScopedEditor && userBranch ? (
+                        {!canChangeBranch && userBranch ? (
                             // Locked users only see their own branch
                             <option value={userBranch} className="bg-white text-gray-900 dark:bg-[#0F1419] dark:text-white">{userBranch}</option>
                         ) : (

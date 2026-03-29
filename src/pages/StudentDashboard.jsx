@@ -24,6 +24,24 @@ const ComingSoon = ({ title }) => (
 
 const DashboardOverview = ({ user, onNavigate }) => {
     const [attendancePercent, setAttendancePercent] = useState('85');
+    const [cgpa, setCgpa] = useState('N/A');
+
+    React.useEffect(() => {
+        const fetchCgpa = async () => {
+            if (!user?.id) return;
+            try {
+                const response = await axios.get(`http://localhost:5000/api/semester-results/student/${user.id}`);
+                const results = response.data || [];
+                if (results.length > 0) {
+                    const avg = (results.reduce((acc, curr) => acc + curr.sgpa, 0) / results.length).toFixed(2);
+                    setCgpa(avg);
+                }
+            } catch (err) {
+                console.error("Failed to fetch student CGPA", err);
+            }
+        };
+        fetchCgpa();
+    }, [user]);
 
     React.useEffect(() => {
         const fetchAttendance = async () => {
@@ -78,7 +96,7 @@ const DashboardOverview = ({ user, onNavigate }) => {
                             </div>
                             <div>
                                 <p className="text-sm text-slate-500 dark:text-slate-400">CGPA</p>
-                                <p className="text-xl font-bold dark:text-white">N/A</p>
+                                <p className="text-xl font-bold dark:text-white">{cgpa}</p>
                             </div>
                         </div>
                         <div className="bg-white dark:bg-surface-dark p-6 rounded-xl border border-slate-200 dark:border-border-dark flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow">
@@ -130,7 +148,7 @@ const StudentDashboard = () => {
             case 'attendance': return <Attendance />;
             case 'results': return <Results />;
             case 'timetable': return <Timetable />;
-            case 'leave': return <LeaveApplication />;
+            case 'leave': return <LeaveApplication viewRole="Student" />;
             case 'feedback': return <FeedbackStudent />;
             default: return <DashboardOverview user={user} />;
         }

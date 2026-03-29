@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Plus, Search, Filter, MoreVertical, Shield, ShieldOff, Eye, Trash2, X } from 'lucide-react';
 
-const FacultyManagement = () => {
+const FacultyManagement = ({ department: hodDept }) => {
     const [initialFaculty, setFaculty] = useState([]);
     const [loading, setLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
@@ -16,6 +16,8 @@ const FacultyManagement = () => {
     const [formData, setFormData] = useState({
         name: '',
         email: '',
+        facultyId: '',
+        phone: '',
         qualification: '',
         designation: '',
         department: '',
@@ -26,9 +28,12 @@ const FacultyManagement = () => {
 
     const fetchFacultyProfiles = async () => {
         try {
-            const response = await axios.get('http://localhost:5000/api/users?role=Faculty');
+            const url = hodDept 
+                ? `http://localhost:5000/api/users?role=Faculty&department=${hodDept}`
+                : 'http://localhost:5000/api/users?role=Faculty';
+            const response = await axios.get(url);
             setDatabaseFaculty(response.data);
-            setFaculty(response.data); // Replace table mock data with real data
+            setFaculty(response.data); 
         } catch (error) {
             console.error("Error fetching faculty users:", error);
         }
@@ -45,20 +50,24 @@ const FacultyManagement = () => {
         if (selected) {
             setFormData({
                 ...formData,
-                name: selected.name,
+                name: selected.fullName || selected.name,
                 email: selected.email,
-                qualification: selected.qualification,
-                designation: selected.designation,
-                department: selected.department
+                facultyId: selected.facultyId || '',
+                phone: selected.phone || '',
+                qualification: selected.qualification || '',
+                designation: selected.designation || '',
+                department: selected.department || hodDept || ''
             });
         } else {
             setFormData({
                 ...formData,
                 name: '',
                 email: '',
+                facultyId: '',
+                phone: '',
                 qualification: '',
                 designation: '',
-                department: ''
+                department: hodDept || ''
             });
         }
     };
@@ -79,42 +88,53 @@ const FacultyManagement = () => {
 
     const handleAddFaculty = async (e) => {
         e.preventDefault();
-        const finalRole = formData.role === 'Custom' ? formData.customRole : formData.role;
-
-        // Find if they selected a user from the dropdown
-        const selectedUserId = document.querySelector('select').value;
-        if (!selectedUserId) {
-            alert('Please select a registered faculty member from the database dropdown first.');
-            return;
-        }
+        const finalRole = formData.role === 'Custom' ? formData.customRole : (formData.role || 'Faculty');
 
         try {
-            await axios.put(`http://localhost:5000/api/users/${selectedUserId}/assign`, {
-                assignedRole: finalRole,
-                teachingAssignments: formData.teachingAssignments,
-                designation: formData.designation,
-                department: formData.department,
-                qualification: formData.qualification
-            });
+            // Check if user already exists in our database list
+            const existingUser = databaseFaculty.find(f => f.email === formData.email);
+            
+            if (existingUser) {
+                // Update existing user assignments
+                await axios.put(`http://localhost:5000/api/users/${existingUser._id}/assign`, {
+                    assignedRole: finalRole,
+                    teachingAssignments: formData.teachingAssignments,
+                    designation: formData.designation,
+                    department: formData.department,
+                    qualification: formData.qualification
+                });
+            } else {
+                // Create new user and assign details
+                await axios.post('http://localhost:5000/api/users/admin-create', {
+                    fullName: formData.name,
+                    email: formData.email,
+                    facultyId: formData.facultyId,
+                    phone: formData.phone,
+                    role: 'Faculty',
+                    department: formData.department,
+                    designation: formData.designation,
+                    assignedRole: finalRole,
+                    qualification: formData.qualification,
+                    teachingAssignments: formData.teachingAssignments
+                });
+            }
 
-            // Refresh table
             await fetchFacultyProfiles();
-
             setShowAddModal(false);
-            alert(`Successfully assigned role and subjects to ${formData.name}.`);
+            alert(`Successfully processed faculty details for ${formData.name}.`);
             setFormData({
                 name: '',
                 email: '',
                 qualification: '',
                 designation: '',
-                department: '',
+                department: hodDept || '',
                 role: '',
                 customRole: '',
                 teachingAssignments: [{ subject: '', semester: '', branch: '' }]
             });
         } catch (error) {
-            console.error("Error assigning faculty:", error);
-            alert("Failed to assign faculty details.");
+            console.error("Error adding/assigning faculty:", error);
+            alert(error.response?.data?.message || "Failed to process faculty details.");
         }
     };
 
@@ -290,6 +310,28 @@ const FacultyManagement = () => {
                                         className="w-full p-2.5 bg-slate-50 dark:bg-background-dark border border-slate-200 dark:border-border-dark rounded-lg text-sm focus:ring-2 focus:ring-primary/50 outline-none"
                                         value={formData.qualification}
                                         onChange={e => setFormData({ ...formData, qualification: e.target.value })}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="text-xs font-bold text-slate-500 uppercase">Faculty ID (For OTP Login)</label>
+                                    <input
+                                        required
+                                        type="text"
+                                        placeholder="e.g. FAC123"
+                                        className="w-full p-2.5 bg-slate-50 dark:bg-background-dark border border-slate-200 dark:border-border-dark rounded-lg text-sm focus:ring-2 focus:ring-primary/50 outline-none font-mono"
+                                        value={formData.facultyId}
+                                        onChange={e => setFormData({ ...formData, facultyId: e.target.value })}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="text-xs font-bold text-slate-500 uppercase">Phone Number (For OTP)</label>
+                                    <input
+                                        required
+                                        type="tel"
+                                        placeholder="10-digit mobile number"
+                                        className="w-full p-2.5 bg-slate-50 dark:bg-background-dark border border-slate-200 dark:border-border-dark rounded-lg text-sm focus:ring-2 focus:ring-primary/50 outline-none"
+                                        value={formData.phone}
+                                        onChange={e => setFormData({ ...formData, phone: e.target.value })}
                                     />
                                 </div>
                                 <div className="space-y-2">

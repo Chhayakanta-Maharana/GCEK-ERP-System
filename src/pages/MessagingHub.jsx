@@ -23,8 +23,8 @@ const MessagingHub = () => {
     const branches = ['CSE', 'Mechanical', 'Electrical', 'Civil', 'Basic Science and Humanities'];
     const semesters = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
-    const userRole = user?.role;
-    const canSendNotices = ['Principal', 'Dean', 'HOD', 'Faculty'].includes(userRole);
+    const userRole = (user?.role || user?.assignedRole || '').toLowerCase();
+    const canSendNotices = ['principal', 'dean', 'hod', 'faculty'].includes(userRole);
 
     useEffect(() => {
         fetchNotices();
@@ -46,14 +46,26 @@ const MessagingHub = () => {
     };
 
     const handleCreateNotice = async (e) => {
-        e.preventDefault();
+        if (e) e.preventDefault();
+        
+        if (!formData.title.trim() || !formData.content.trim()) {
+            alert('Please provide both title and content for the notice.');
+            return;
+        }
+
         if (formData.recipients.length === 0) {
             alert('Please select at least one recipient role or "Everyone"');
             return;
         }
+        
         try {
             const token = localStorage.getItem('token');
-            await axios.post('http://localhost:5000/api/notices', formData, {
+            const payload = { ...formData };
+            if (['HOD', 'Faculty'].includes(userRole)) {
+                payload.targetBranches = user?.department ? [user.department] : [];
+            }
+
+            await axios.post('http://localhost:5000/api/notices', payload, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setIsComposeOpen(false);
@@ -70,6 +82,42 @@ const MessagingHub = () => {
             console.error('Error creating notice:', error);
             alert(error.response?.data?.message || 'Failed to create notice');
         }
+    };
+
+    const handleDeleteNotice = async (id) => {
+        if (!window.confirm("Are you sure you want to delete this announcement?")) return;
+        try {
+            const token = localStorage.getItem('token');
+            await axios.delete(`http://localhost:5000/api/notices/${id}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            fetchNotices(); // Refresh list after deletion
+        } catch (error) {
+            console.error('Error deleting notice:', error);
+            alert(error.response?.data?.message || 'Failed to delete notice');
+        }
+    };
+
+    const handleFileUpload = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const text = event.target.result;
+            const lines = text.split('\n');
+            if (lines.length > 0) {
+                const title = lines[0].trim();
+                const content = lines.slice(1).join('\n').trim();
+                setFormData(prev => ({
+                    ...prev,
+                    title: title || prev.title,
+                    content: content || prev.content
+                }));
+            }
+        };
+        reader.readAsText(file);
+        e.target.value = ''; // Reset input to allow re-uploading the same file
     };
 
     const toggleSelection = (field, value) => {
@@ -90,10 +138,10 @@ const MessagingHub = () => {
     };
 
     const getRecipientsForRole = () => {
-        if (userRole === 'Principal') return ['Dean', 'HOD', 'Faculty', 'Student'];
-        if (userRole === 'Dean') return ['Principal', 'HOD', 'Faculty', 'Student'];
-        if (userRole === 'HOD') return ['Principal', 'Faculty', 'Student'];
-        if (userRole === 'Faculty') return ['HOD', 'Student'];
+        if (userRole === 'principal') return ['Dean', 'HOD', 'Faculty', 'Student'];
+        if (userRole === 'dean') return ['Principal', 'HOD', 'Faculty', 'Student'];
+        if (userRole === 'hod') return ['Principal', 'Faculty', 'Student'];
+        if (userRole === 'faculty') return ['HOD', 'Student'];
         return [];
     };
 
@@ -186,12 +234,23 @@ const MessagingHub = () => {
                                         </div>
                                     </div>
                                 </div>
-                                <div className={`px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest ${
-                                    notice.type === 'Notice' ? 'bg-blue-500/10 text-blue-500' :
-                                    notice.type === 'Memo' ? 'bg-amber-500/10 text-amber-500' :
-                                    'bg-purple-500/10 text-purple-500'
-                                }`}>
-                                    {notice.type}
+                                <div className="flex items-center gap-2">
+                                    <div className={`px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest ${
+                                        notice.type === 'Notice' ? 'bg-blue-500/10 text-blue-500' :
+                                        notice.type === 'Memo' ? 'bg-amber-500/10 text-amber-500' :
+                                        'bg-purple-500/10 text-purple-500'
+                                    }`}>
+                                        {notice.type}
+                                    </div>
+                                    {notice.sender && notice.sender._id === user?.id && (
+                                        <button 
+                                            onClick={() => handleDeleteNotice(notice._id)} 
+                                            className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg transition-all" 
+                                            title="Delete Notice"
+                                        >
+                                            <span className="material-symbols-outlined text-sm">delete</span>
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                             <h2 className="text-xl font-bold dark:text-white mb-2 group-hover:text-primary transition-colors">{notice.title}</h2>
@@ -302,25 +361,34 @@ const MessagingHub = () => {
                                 </div>
 
                                 <div className="space-y-4">
-                                    <div>
-                                        <label className="block text-xs font-black text-slate-400 uppercase mb-2 tracking-widest">Departments (Optional)</label>
-                                        <div className="grid grid-cols-4 gap-2">
-                                            {branches.map(b => (
-                                                <button
-                                                    key={b}
-                                                    type="button"
-                                                    onClick={() => toggleSelection('targetBranches', b)}
-                                                    className={`py-1 rounded-md text-[10px] font-bold transition-all border ${
-                                                        formData.targetBranches.includes(b)
-                                                        ? 'bg-primary border-primary text-white'
-                                                        : 'bg-slate-50 dark:bg-background-dark border-slate-200 dark:border-border-dark text-slate-400'
-                                                    }`}
-                                                >
-                                                    {b}
-                                                </button>
-                                            ))}
+                                    {['principal', 'dean'].includes(userRole) ? (
+                                        <div>
+                                            <label className="block text-xs font-black text-slate-400 uppercase mb-2 tracking-widest">Departments (Optional)</label>
+                                            <div className="grid grid-cols-4 gap-2">
+                                                {branches.map(b => (
+                                                    <button
+                                                        key={b}
+                                                        type="button"
+                                                        onClick={() => toggleSelection('targetBranches', b)}
+                                                        className={`py-1 rounded-md text-[10px] font-bold transition-all border ${
+                                                            formData.targetBranches.includes(b)
+                                                            ? 'bg-primary border-primary text-white'
+                                                            : 'bg-slate-50 dark:bg-background-dark border-slate-200 dark:border-border-dark text-slate-400'
+                                                        }`}
+                                                    >
+                                                        {b}
+                                                    </button>
+                                                ))}
+                                            </div>
                                         </div>
-                                    </div>
+                                    ) : (
+                                        <div>
+                                            <label className="block text-xs font-black text-slate-400 uppercase mb-2 tracking-widest">Target Department</label>
+                                            <div className="py-2 px-3 bg-primary/10 text-primary border border-primary/20 rounded-lg text-xs font-bold inline-block">
+                                                {user?.department || 'Your Department'}
+                                            </div>
+                                        </div>
+                                    )}
                                     <div>
                                         <label className="block text-xs font-black text-slate-400 uppercase mb-2 tracking-widest">Semesters (Optional)</label>
                                         <div className="grid grid-cols-4 gap-2">
@@ -345,7 +413,14 @@ const MessagingHub = () => {
 
                             <div className="pt-4 border-t border-slate-100 dark:border-border-dark space-y-4">
                                 <div>
-                                    <label className="block text-xs font-black text-slate-400 uppercase mb-2 tracking-widest">Title</label>
+                                    <label className="flex justify-between items-center text-xs font-black text-slate-400 uppercase mb-2 tracking-widest">
+                                        <span>Title</span>
+                                        <label className="text-[10px] bg-slate-100 dark:bg-background-dark text-slate-500 hover:text-primary px-2 py-1 rounded cursor-pointer transition-colors flex items-center gap-1 font-bold">
+                                            <span className="material-symbols-outlined text-[12px]">upload_file</span>
+                                            Import TXT
+                                            <input type="file" accept=".txt" className="hidden" onChange={handleFileUpload} />
+                                        </label>
+                                    </label>
                                     <input 
                                         required
                                         className="w-full bg-slate-50 dark:bg-background-dark border-2 border-slate-200 dark:border-border-dark rounded-2xl px-4 py-3 text-sm focus:ring-0 focus:border-primary transition-all dark:text-white font-bold" 

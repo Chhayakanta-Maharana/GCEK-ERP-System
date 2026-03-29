@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import axios from 'axios';
 import { useUser } from '../context/UserContext';
 
@@ -9,82 +9,198 @@ const Results = () => {
     const [liveResults, setLiveResults] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
 
+    const [semesterResults, setSemesterResults] = useState([]);
+    const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const [formData, setFormData] = useState({
+        semester: '',
+        sgpa: '',
+        credits: '',
+        backlogs: '0',
+        marksheet: null
+    });
+
     useEffect(() => {
-        const fetchResults = async () => {
+        fetchSemesterResults();
+    }, [user]);
+
+    const fetchSemesterResults = async () => {
+        if (!user?.id) return;
+        try {
+            const response = await axios.get(`http://localhost:5000/api/semester-results/student/${user.id}`);
+            setSemesterResults(response.data || []);
+        } catch (error) {
+            console.error("Failed to fetch semester results:", error);
+        }
+    };
+
+    useEffect(() => {
+        const fetchLiveExamResults = async () => {
             if (!user?.regdNo) return;
             try {
                 const response = await axios.get(`http://localhost:5000/api/result/student/${user.regdNo}`);
                 setLiveResults(response.data || []);
             } catch (error) {
-                console.error("Failed to fetch live results:", error);
+                console.error("Failed to fetch live exam results:", error);
             } finally {
                 setIsLoading(false);
             }
         };
-        fetchResults();
+        fetchLiveExamResults();
     }, [user]);
 
-    // Mock Data for Results
-    const semesterResults = [
-        { semester: 1, sgpa: 8.2, credits: 20, status: 'Pass', backlogs: 0 },
-        { semester: 2, sgpa: 8.0, credits: 22, status: 'Pass', backlogs: 0 },
-        { semester: 3, sgpa: 7.8, credits: 24, status: 'Pass', backlogs: 1 },
-        { semester: 4, sgpa: 8.5, credits: 21, status: 'Pass', backlogs: 0 },
-        { semester: 5, sgpa: 8.4, credits: 23, status: 'Pass', backlogs: 0 },
-    ];
+    const handleUploadSubmit = async (e) => {
+        e.preventDefault();
+        setUploading(true);
+        try {
+            const data = new FormData();
+            data.append('studentId', user.id);
+            data.append('branch', user.department);
+            data.append('semester', formData.semester);
+            data.append('sgpa', formData.sgpa);
+            data.append('credits', formData.credits);
+            data.append('backlogs', formData.backlogs);
+            data.append('marksheet', formData.marksheet);
+
+            await axios.post('http://localhost:5000/api/semester-results', data, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+
+            setIsUploadModalOpen(false);
+            setFormData({ semester: '', sgpa: '', credits: '', backlogs: '0', marksheet: null });
+            fetchSemesterResults();
+            alert("Result uploaded successfully!");
+        } catch (error) {
+            console.error("Upload failed:", error);
+            alert(error.response?.data?.message || "Failed to upload result");
+        } finally {
+            setUploading(false);
+        }
+    };
 
     const currentCGPA = (semesterResults.reduce((acc, curr) => acc + curr.sgpa, 0) / semesterResults.length).toFixed(2);
     const totalBacklogs = semesterResults.reduce((acc, curr) => acc + curr.backlogs, 0);
 
     const handleExportPDF = () => {
         const doc = new jsPDF();
+        
+        // Add a nice border around page
+        doc.setDrawColor(41, 128, 185);
+        doc.setLineWidth(0.5);
+        doc.rect(10, 10, 190, 277); 
+        
+        // Header Background
+        doc.setFillColor(248, 250, 252); // slate-50
+        doc.rect(10, 10, 190, 30, 'F');
+        doc.rect(10, 10, 190, 30, 'S'); // Top box border
 
-        // Header
-        doc.setFontSize(20);
-        doc.setTextColor(41, 128, 185); // Blue color
-        doc.text("Government College of Engineering, Kalahandi", 105, 15, { align: "center" });
+        // Header Text
+        doc.setFontSize(22);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(15, 23, 42); // slate-900
+        doc.text("Government College of Engineering, Kalahandi", 105, 24, { align: "center" });
 
-        doc.setFontSize(14);
-        doc.setTextColor(100);
-        doc.text("Student Result Report", 105, 25, { align: "center" });
+        doc.setFontSize(11);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(100, 116, 139); // slate-500
+        doc.text("ACADEMIC PERFORMANCE REPORT", 105, 32, { align: "center" });
 
-        // Student Details
+        // Divider
+        doc.setDrawColor(226, 232, 240); // slate-200
+        doc.setLineWidth(0.5);
+        doc.line(10, 45, 200, 45);
+
+        // Student Details Section
+        doc.setFontSize(11);
+        doc.setTextColor(15, 23, 42); // slate-900
+        doc.setFont("helvetica", "bold");
+        doc.text("STUDENT PROFILE", 15, 55);
+        
         doc.setFontSize(10);
-        doc.setTextColor(0);
-        doc.text(`Name: ${user.name}`, 14, 40);
-        doc.text(`Roll No: 2001202023`, 14, 45); // Mock Roll No
-        doc.text(`Branch: ${user.department}`, 14, 50);
-        doc.text(`Semester: ${user.semester}`, 14, 55);
+        doc.setFont("helvetica", "normal");
+        doc.text(`Name:`, 15, 63);
+        doc.setFont("helvetica", "bold");
+        doc.text(`${user.name || 'N/A'}`, 40, 63);
+        
+        doc.setFont("helvetica", "normal");
+        doc.text(`Roll No:`, 15, 70);
+        doc.setFont("helvetica", "bold");
+        doc.text(`${user.regdNo || 'N/A'}`, 40, 70);
+        
+        doc.setFont("helvetica", "normal");
+        doc.text(`Program:`, 15, 77);
+        doc.setFont("helvetica", "bold");
+        doc.text(`B.Tech (${user.department || 'N/A'})`, 40, 77);
 
-        // Stats
+        // Stats Box (Right Side)
+        doc.setFillColor(240, 249, 255); // sky-50
+        doc.setDrawColor(186, 230, 253); // sky-200
+        doc.rect(130, 52, 60, 28, 'FD'); // Fill and border
+
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(15, 23, 42);
+        doc.text(`Overall CGPA:`, 135, 62);
+        doc.setFontSize(14);
+        doc.setTextColor(2, 132, 199); // sky-600
+        doc.text(`${currentCGPA || 'N/A'}`, 170, 62);
+
+        doc.setFontSize(10);
+        doc.setTextColor(15, 23, 42);
+        doc.text(`Active Backlogs:`, 135, 74);
         doc.setFontSize(12);
-        doc.text(`Current CGPA: ${currentCGPA}`, 150, 40);
-        doc.text(`Active Backlogs: ${totalBacklogs}`, 150, 48);
+        doc.setTextColor(totalBacklogs > 0 ? 220 : 16, totalBacklogs > 0 ? 38 : 185, totalBacklogs > 0 ? 38 : 129); // red or emerald
+        doc.text(`${totalBacklogs}`, 170, 74);
 
-        // Table
+        // Semester Records Table Header
+        doc.setFontSize(11);
+        doc.setTextColor(15, 23, 42);
+        doc.text("SEMESTER RECORDS", 15, 95);
+
+        // Table Data
         const tableColumn = ["Semester", "SGPA", "Credits", "Status", "Backlogs"];
-        const tableRows = semesterResults.map(result => [
-            result.semester,
+        const tableRows = semesterResults.map((result) => [
+            `Semester ${result.semester}`,
             result.sgpa,
-            result.credits,
+            result.credits || '-',
             result.status,
-            result.backlogs
+            result.backlogs > 0 ? result.backlogs : '-'
         ]);
 
-        doc.autoTable({
+        autoTable(doc, {
             head: [tableColumn],
             body: tableRows,
-            startY: 65,
-            theme: 'grid',
-            headStyles: { fillColor: [41, 128, 185] },
+            startY: 100,
+            theme: 'striped',
+            headStyles: { 
+                fillColor: [15, 23, 42], // slate-900
+                textColor: [255, 255, 255],
+                fontStyle: 'bold',
+                halign: 'center'
+            },
+            bodyStyles: {
+                textColor: [51, 65, 85], // slate-700
+                halign: 'center',
+                valign: 'middle'
+            },
+            alternateRowStyles: {
+                fillColor: [248, 250, 252] // slate-50
+            },
+            styles: {
+                lineColor: [226, 232, 240], // slate-200
+                lineWidth: 0.1,
+            },
+            margin: { left: 15, right: 15 }
         });
 
         // Footer
         const date = new Date().toLocaleDateString();
         doc.setFontSize(8);
-        doc.text(`Generated on: ${date}`, 14, doc.internal.pageSize.height - 10);
+        doc.setFont("helvetica", "italic");
+        doc.setTextColor(148, 163, 184); // slate-400
+        doc.text(`This is a computer-generated document and does not require a physical signature. Details retrieved on: ${date}`, 105, 280, { align: "center" });
 
-        doc.save(`${user.name.replace(' ', '_')}_Results.pdf`);
+        doc.save(`${user.name ? user.name.replace(' ', '_') : 'Student'}_Results.pdf`);
     };
 
     return (
@@ -94,13 +210,22 @@ const Results = () => {
                     <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Academic Results</h2>
                     <p className="text-slate-500 dark:text-slate-400">View your performance across all semesters.</p>
                 </div>
-                <button
-                    onClick={handleExportPDF}
-                    className="px-4 py-2 bg-rose-500 text-white rounded-lg hover:bg-rose-600 transition-colors flex items-center gap-2 shadow-lg shadow-rose-500/20"
-                >
-                    <span className="material-symbols-outlined">picture_as_pdf</span>
-                    Export PDF
-                </button>
+                <div className="flex items-center gap-3">
+                    <button
+                        onClick={() => setIsUploadModalOpen(true)}
+                        className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-lg shadow-primary/20"
+                    >
+                        <span className="material-symbols-outlined">add_circle</span>
+                        Add Result
+                    </button>
+                    <button
+                        onClick={handleExportPDF}
+                        className="px-4 py-2 bg-rose-500 text-white rounded-lg hover:bg-rose-600 transition-colors flex items-center gap-2 shadow-lg shadow-rose-500/20"
+                    >
+                        <span className="material-symbols-outlined">picture_as_pdf</span>
+                        Export PDF
+                    </button>
+                </div>
             </div>
 
             {/* Key Stats Cards */}
@@ -129,7 +254,7 @@ const Results = () => {
                         <div>
                             <p className="text-slate-500 dark:text-slate-400 text-sm font-medium mb-1">Total Credits</p>
                             <h3 className="text-4xl font-bold text-slate-900 dark:text-white">
-                                {semesterResults.reduce((acc, curr) => acc + curr.credits, 0)}
+                                {semesterResults.reduce((acc, curr) => acc + (Number(curr.credits) || 0), 0)}
                             </h3>
                             <p className="text-slate-400 text-xs mt-2">Earned so far</p>
                         </div>
@@ -139,6 +264,98 @@ const Results = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Upload Modal */}
+            {isUploadModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+                    <div className="bg-white dark:bg-surface-dark rounded-2xl w-full max-w-md p-6 shadow-2xl animate-scale-in">
+                        <div className="flex justify-between items-center mb-6">
+                            <h3 className="text-xl font-bold dark:text-white">Upload Semester Result</h3>
+                            <button onClick={() => setIsUploadModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                                <span className="material-symbols-outlined">close</span>
+                            </button>
+                        </div>
+                        <form onSubmit={handleUploadSubmit} className="space-y-4">
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Semester</label>
+                                    <select 
+                                        required
+                                        className="w-full px-4 py-2 rounded-lg border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-background-dark outline-none focus:ring-2 focus:ring-primary/20 transition-all dark:text-white"
+                                        value={formData.semester}
+                                        onChange={(e) => setFormData({...formData, semester: e.target.value})}
+                                    >
+                                        <option value="">Select</option>
+                                        {[1,2,3,4,5,6,7,8].map(s => <option key={s} value={s}>Semester {s}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">SGPA</label>
+                                    <input 
+                                        type="number" step="0.01" min="0" max="10" required
+                                        className="w-full px-4 py-2 rounded-lg border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-background-dark outline-none focus:ring-2 focus:ring-primary/20 transition-all dark:text-white"
+                                        placeholder="e.g. 8.5"
+                                        value={formData.sgpa}
+                                        onChange={(e) => setFormData({...formData, sgpa: e.target.value})}
+                                    />
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Total Credits</label>
+                                    <input 
+                                        type="number" required
+                                        className="w-full px-4 py-2 rounded-lg border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-background-dark outline-none focus:ring-2 focus:ring-primary/20 transition-all dark:text-white"
+                                        placeholder="e.g. 24"
+                                        value={formData.credits}
+                                        onChange={(e) => setFormData({...formData, credits: e.target.value})}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Backlogs</label>
+                                    <input 
+                                        type="number" min="0"
+                                        className="w-full px-4 py-2 rounded-lg border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-background-dark outline-none focus:ring-2 focus:ring-primary/20 transition-all dark:text-white"
+                                        placeholder="0"
+                                        value={formData.backlogs}
+                                        onChange={(e) => setFormData({...formData, backlogs: e.target.value})}
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Marksheet (PDF/Image)</label>
+                                <div className="relative">
+                                    <input 
+                                        type="file" required accept=".pdf,.jpg,.jpeg,.png"
+                                        onChange={(e) => setFormData({...formData, marksheet: e.target.files[0]})}
+                                        className="hidden" id="marksheet-upload"
+                                    />
+                                    <label 
+                                        htmlFor="marksheet-upload"
+                                        className="flex items-center justify-center gap-2 w-full px-4 py-4 border-2 border-dashed border-slate-200 dark:border-border-dark rounded-xl bg-slate-50 dark:bg-background-dark hover:bg-slate-100 transition-all cursor-pointer"
+                                    >
+                                        <span className="material-symbols-outlined text-primary">upload_file</span>
+                                        <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                                            {formData.marksheet ? formData.marksheet.name : 'Click to select file'}
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
+                            <button 
+                                type="submit" 
+                                disabled={uploading}
+                                className="w-full bg-primary text-white font-bold py-3 rounded-xl shadow-lg shadow-primary/20 hover:translate-y-[-2px] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                            >
+                                {uploading ? (
+                                    <><div className="size-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Uploading...</>
+                                ) : (
+                                    <>Submit Result</>
+                                )}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            )}
 
             {/* Semester Wise List */}
             <div className="bg-white dark:bg-surface-dark rounded-xl border border-slate-200 dark:border-border-dark overflow-hidden">
@@ -179,7 +396,11 @@ const Results = () => {
                                         )}
                                     </td>
                                     <td className="px-6 py-4 text-right">
-                                        <button className="text-primary hover:text-primary/70 text-sm font-medium hover:underline">
+                                        <button 
+                                            onClick={() => window.open(`http://localhost:5000${result.marksheetUrl}`, '_blank')}
+                                            className="text-primary hover:text-primary/70 text-sm font-medium hover:underline flex items-center gap-1 justify-end ml-auto"
+                                        >
+                                            <span className="material-symbols-outlined text-sm">open_in_new</span>
                                             View Marksheet
                                         </button>
                                     </td>

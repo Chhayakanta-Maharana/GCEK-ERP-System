@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 
-const StudentManagement = () => {
-    const [branch, setBranch] = useState('CSE');
+const StudentManagement = ({ branch: hodBranch }) => {
+    const [branch, setBranch] = useState(hodBranch || 'CSE');
     const [semester, setSemester] = useState('5th Sem');
     const [section, setSection] = useState('Sec A');
     const [csvData, setCsvData] = useState('');
@@ -40,7 +40,9 @@ const StudentManagement = () => {
                     const parts = line.split(',').map(p => p.trim());
                     return {
                         regdNo: parts[0] || 'UNKNOWN',
-                        name: parts[1] || 'Unknown Student'
+                        name: parts[1] || 'Unknown Student',
+                        phoneNumber: parts[2] || '',
+                        email: parts[3] || ''
                     };
                 });
 
@@ -75,7 +77,8 @@ const StudentManagement = () => {
                         <select
                             value={branch}
                             onChange={(e) => setBranch(e.target.value)}
-                            className="w-full bg-slate-50 dark:bg-background-dark border border-slate-200 dark:border-border-dark text-sm rounded-lg px-4 py-2.5 outline-none dark:text-white"
+                            disabled={!!hodBranch}
+                            className={`w-full bg-slate-50 dark:bg-background-dark border border-slate-200 dark:border-border-dark text-sm rounded-lg px-4 py-2.5 outline-none dark:text-white ${hodBranch ? 'opacity-70 cursor-not-allowed' : ''}`}
                         >
                             <option value="CSE">CSE</option>
                             <option value="ME">Mechanical Engg.</option>
@@ -139,7 +142,7 @@ const StudentManagement = () => {
                             value={csvData}
                             disabled={!!file}
                             onChange={(e) => setCsvData(e.target.value)}
-                            placeholder={file ? "File selected. Clear file to type." : "210123001, Aman Kumar Rath\n210123002, Bhavya Singh"}
+                            placeholder={file ? "File selected. Clear file to type." : "RegdNo, Name, PhoneNumber, EmailId\n210123001, Aman Kumar Rath, 9876543210, aman@gcek.ac.in"}
                             className="w-full h-32 bg-slate-50 dark:bg-background-dark border border-slate-200 dark:border-border-dark text-sm rounded-lg p-4 outline-none font-mono dark:text-white custom-scrollbar resize-none disabled:opacity-50"
                         ></textarea>
                     </div>
@@ -170,8 +173,10 @@ const StudentManagement = () => {
                 </div>
 
                 <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800/50 rounded-lg text-xs text-blue-800 dark:text-blue-300">
-                    <strong className="block mb-1">Important Note for HODs:</strong>
-                    Importing an exact matching combination of Branch, Semester, and Section will overwrite and replace the previously imported students for that same cohort.
+                    <strong className="block mb-1">CSV Format Guide:</strong>
+                    <code className="block mb-1 font-mono">RegistrationNo, StudentName, PhoneNumber, EmailId</code>
+                    <p>The <strong>EmailId</strong> column is strictly required for OTP-based student login. For Excel uploads, ensure Column D contains the email address.</p>
+                    <p className="mt-1">Importing for the same Branch + Semester + Section will <strong>overwrite</strong> the previous cohort data.</p>
                 </div>
             </div>
         </div>

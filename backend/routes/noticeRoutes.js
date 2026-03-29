@@ -12,4 +12,7 @@ router.post('/', protect, noticeController.createNotice);
 // Mark a notice as read
 router.post('/:id/read', protect, noticeController.markAsRead);
 
+// Delete a notice
+router.delete('/:id', protect, noticeController.deleteNotice);
+
 module.exports = router;

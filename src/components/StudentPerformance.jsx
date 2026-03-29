@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import axios from 'axios';
 
 const StudentPerformance = () => {
     const [selectedBatch, setSelectedBatch] = useState('');
@@ -52,41 +53,72 @@ const StudentPerformance = () => {
         }, 1500);
     };
 
-    const handleViewDetailedReport = () => {
+    const handleViewDetailedReport = async () => {
         if (!registrationNumber) {
             alert("Please enter a registration number.");
             return;
         }
         setIsSearchingStudent(true);
-        // Simulate API call
-        setTimeout(() => {
-            setIsSearchingStudent(false);
-            setStudentReport({
-                name: "John Doe",
-                regNumber: registrationNumber,
-                branch: "Computer Science & Engineering",
-                batch: "2020-2024",
-                cgpa: "8.92",
-                sgpa: [8.5, 8.8, 9.0, 8.7, 9.1, 9.2, 8.9, 9.1], // Sem 1-8
-                attendance: "94%",
-                activeBacklogs: 2,
-                examsPending: ["Linear Algebra (Sem 3)", "Data Structures (Sem 3)"],
-                semesterBacklogs: [
-                    { semester: 1, backlogs: 0, subjects: [] },
-                    { semester: 2, backlogs: 0, subjects: [] },
-                    { semester: 3, backlogs: 2, subjects: ["Linear Algebra", "Data Structures"] },
-                    { semester: 4, backlogs: 0, subjects: [] },
-                    { semester: 5, backlogs: 1, subjects: ["Operating Systems"] }, // Cleared later
-                    { semester: 6, backlogs: 0, subjects: [] },
-                    { semester: 7, backlogs: 0, subjects: [] },
-                    { semester: 8, backlogs: 0, subjects: [] },
-                ],
-                status: "Active - Review Needed",
-                email: "john.doe.cs20@gcek.ac.in",
-                phone: "+91 98765 43210"
+        try {
+            // First find student info
+            const studentRes = await axios.get(`http://localhost:5000/api/students/regdNo/${registrationNumber}`);
+            const studentInfo = studentRes.data;
+
+            if (!studentInfo) {
+                alert("Student not found");
+                setIsSearchingStudent(false);
+                return;
+            }
+
+            // Then find their uploaded semester results
+            const resultsRes = await axios.get(`http://localhost:5000/api/semester-results/student/${studentInfo._id}`);
+            const uploadedResults = resultsRes.data;
+
+            // Map results to the report object
+            const sgpaArray = new Array(8).fill(0);
+            const backlogHistory = Array.from({ length: 8 }, (_, i) => ({
+                semester: i + 1,
+                backlogs: 0,
+                subjects: [] // Note: Currently we don't store individual subjects in SemesterResult
+            }));
+
+            let totalBacklogs = 0;
+            uploadedResults.forEach(r => {
+                if (r.semester >= 1 && r.semester <= 8) {
+                    sgpaArray[r.semester - 1] = r.sgpa;
+                    backlogHistory[r.semester - 1].backlogs = r.backlogs;
+                    totalBacklogs += r.backlogs;
+                }
             });
-            // alert(`Detailed report for ${registrationNumber} fetched successfully!`); // Removed alert, showing UI now
-        }, 1500);
+
+            // Calculate overall CGPA from the SGPA array (simple average for now)
+            const activeSems = uploadedResults.length;
+            const currentCGPA = activeSems > 0 
+                ? (uploadedResults.reduce((acc, curr) => acc + curr.sgpa, 0) / activeSems).toFixed(2)
+                : "N/A";
+
+            setStudentReport({
+                name: studentInfo.name,
+                regNumber: studentInfo.regdNo,
+                branch: studentInfo.branch || "N/A",
+                batch: studentInfo.batch || "N/A",
+                cgpa: currentCGPA,
+                sgpa: sgpaArray,
+                attendance: studentInfo.attendance ? `${studentInfo.attendance}%` : "N/A",
+                activeBacklogs: totalBacklogs,
+                examsPending: [], // Placeholder
+                semesterBacklogs: backlogHistory,
+                status: totalBacklogs > 0 ? "Review Needed" : "Active - All Clear",
+                email: studentInfo.email || "N/A",
+                phone: studentInfo.phoneNumber || "N/A",
+                uploadedResults: uploadedResults // Keep full objects for marksheet links
+            });
+        } catch (error) {
+            console.error("Failed to fetch student report:", error);
+            alert("Error fetching data. Check Console.");
+        } finally {
+            setIsSearchingStudent(false);
+        }
     };
 
     const handleDownloadCSV = () => {
@@ -527,23 +559,37 @@ const StudentPerformance = () => {
                                 <div>
                                     <h3 className="text-lg font-bold mb-4 dark:text-white print:text-black border-b border-slate-200 pb-2">Semester-wise Backlog History</h3>
                                     <div className="space-y-3">
-                                        {studentReport.semesterBacklogs.map((semData, index) => (
-                                            <div key={index} className="p-3 rounded-lg border border-slate-100 dark:border-white/5 print:border-black">
-                                                <div className="flex justify-between items-center mb-1">
-                                                    <span className="text-sm font-bold text-slate-600 dark:text-slate-300 print:text-black">Semester {semData.semester}</span>
-                                                    {semData.backlogs > 0 ? (
-                                                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-600 print:bg-transparent print:text-black border print:border-black">{semData.backlogs} Backlogs</span>
-                                                    ) : (
-                                                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-600 print:bg-transparent print:text-black border print:border-black">Cleared</span>
+                                        {studentReport.semesterBacklogs.map((semData, index) => {
+                                            const originalResult = studentReport.uploadedResults?.find(r => r.semester === semData.semester);
+                                            return (
+                                                <div key={index} className="p-3 rounded-lg border border-slate-100 dark:border-white/5 print:border-black group relative">
+                                                    <div className="flex justify-between items-center mb-1">
+                                                        <span className="text-sm font-bold text-slate-600 dark:text-slate-300 print:text-black">Semester {semData.semester}</span>
+                                                        <div className="flex items-center gap-2">
+                                                            {originalResult && (
+                                                                <button 
+                                                                    onClick={() => window.open(`http://localhost:5000${originalResult.marksheetUrl}`, '_blank')}
+                                                                    className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-all flex items-center gap-1"
+                                                                >
+                                                                    <span className="material-symbols-outlined text-xs">file_download</span>
+                                                                    Marksheet
+                                                                </button>
+                                                            )}
+                                                            {semData.backlogs > 0 ? (
+                                                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-600 print:bg-transparent print:text-black border print:border-black">{semData.backlogs} Backlogs</span>
+                                                            ) : (
+                                                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-600 print:bg-transparent print:text-black border print:border-black">Cleared</span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    {semData.subjects.length > 0 && (
+                                                        <p className="text-xs text-slate-500 print:text-black mt-1 pl-2 border-l-2 border-red-200 print:border-black">
+                                                            {semData.subjects.join(", ")}
+                                                        </p>
                                                     )}
                                                 </div>
-                                                {semData.subjects.length > 0 && (
-                                                    <p className="text-xs text-slate-500 print:text-black mt-1 pl-2 border-l-2 border-red-200 print:border-black">
-                                                        {semData.subjects.join(", ")}
-                                                    </p>
-                                                )}
-                                            </div>
-                                        ))}
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             </div>

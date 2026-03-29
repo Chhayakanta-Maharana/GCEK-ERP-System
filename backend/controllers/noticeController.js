@@ -16,8 +16,10 @@ exports.createNotice = async (req, res) => {
             'Faculty': ['HOD', 'Student']
         };
 
-        console.log("DEBUG: createNotice - req.user:", req.user);
-        
+        if (sender === 'null' || !sender) {
+            return res.status(401).json({ message: "Invalid user session. Please log in again." });
+        }
+
         if (senderRole === 'Student' || !['Principal', 'Dean', 'HOD', 'Faculty'].includes(senderRole)) {
             return res.status(403).json({ 
                 message: `User with role ${senderRole} is not allowed to send notices.`,
@@ -40,8 +42,8 @@ exports.createNotice = async (req, res) => {
             title,
             content,
             recipients,
-            targetBranches: targetBranches || ['All'],
-            targetSemesters: targetSemesters || ['All'],
+            targetBranches: targetBranches && targetBranches.length > 0 ? targetBranches : ['All'],
+            targetSemesters: targetSemesters && targetSemesters.length > 0 ? targetSemesters : ['All'],
             type: type || 'Notice',
             attachments: attachments || []
         });
@@ -73,11 +75,11 @@ exports.getNotices = async (req, res) => {
 
         const userSemester = req.user.semester;
 
-        // Base criteria: addressed to their role (or 'All')
         const targetCriteria = {
             $or: [
                 { recipients: 'All' },
-                { recipients: userRole }
+                { recipients: userRole },
+                { sender: userId }
             ]
         };
 
@@ -98,8 +100,9 @@ exports.getNotices = async (req, res) => {
             
             query = departmentalAnd;
         } else {
-            // Admin/Principal/Dean see everything addressed to their role or 'All'
-            query = targetCriteria;
+            // Admin/Principal/Dean see everything in the system
+            // We use an empty query to fetch all, but ensure it's not restricted
+            query = {};
         }
 
         console.log(`[VERIFICATION-MARKER-v3] User ${userId} (${userRole}) in ${userBranch} fetching notices.`);
@@ -142,6 +145,30 @@ exports.markAsRead = async (req, res) => {
         res.status(200).json({ message: "Notice marked as read" });
     } catch (error) {
         console.error("Mark Read Error:", error);
+        res.status(500).json({ message: "Server error", error: error.message });
+    }
+};
+
+// Delete a notice
+exports.deleteNotice = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const userId = req.user.id;
+
+        const notice = await Notice.findById(id);
+        if (!notice) {
+            return res.status(404).json({ message: "Notice not found" });
+        }
+
+        // Only the sender can delete their notice (or Admin)
+        if (notice.sender.toString() !== userId && req.user.role !== 'Admin') {
+            return res.status(403).json({ message: "Not authorized to delete this notice" });
+        }
+
+        await Notice.findByIdAndDelete(id);
+        res.status(200).json({ message: "Notice deleted successfully" });
+    } catch (error) {
+        console.error("Delete Notice Error:", error);
         res.status(500).json({ message: "Server error", error: error.message });
     }
 };

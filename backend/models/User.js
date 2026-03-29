@@ -10,14 +10,12 @@ const userSchema = new mongoose.Schema(
 
     email: {
       type: String,
-      required: true,
       unique: true,
       lowercase: true,
     },
 
     password: {
       type: String,
-      required: true,
     },
 
     role: {
@@ -104,6 +102,11 @@ const userSchema = new mongoose.Schema(
     },
     // Registration Number for students
     regdNo: {
+      type: String,
+      default: '',
+    },
+    // Faculty ID for faculty
+    facultyId: {
       type: String,
       default: '',
     },
