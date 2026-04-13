@@ -68,7 +68,7 @@ const AIAssistant = () => {
     };
 
     return (
-        <div className="flex flex-col h-full bg-slate-50 dark:bg-background-dark/50 relative overflow-hidden">
+        <div className="flex flex-col flex-1 h-full bg-slate-50 dark:bg-background-dark/50 relative overflow-hidden rounded-2xl border border-slate-200 dark:border-border-dark">
             {/* Header */}
             <div className="p-6 bg-white dark:bg-surface-dark border-b border-slate-200 dark:border-border-dark flex items-center justify-between shadow-sm z-10">
                 <div className="flex items-center gap-4">

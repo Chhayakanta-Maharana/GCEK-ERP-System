@@ -176,7 +176,6 @@ const SignIn = () => {
                                 className="w-full px-4 py-3 bg-gray-100 dark:bg-white/5 border border-gray-300 dark:border-white/10 rounded-lg text-[#0d121b] dark:text-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all cursor-pointer"
                             >
                                 <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Student Portal</option>
-                                <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Faculty Portal</option>
                                 <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Dean Portal</option>
                                 <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Hod Portal</option>
                                 <option className="bg-white text-gray-900 dark:bg-surface-dark dark:text-white">Principal Portal</option>
@@ -184,7 +183,7 @@ const SignIn = () => {
                         </div>
 
                         {/* Department / Branch Dropdown (Conditional) */}
-                        {(accessTier === 'Faculty Portal' || accessTier === 'Hod Portal' || accessTier === 'Student Portal') && (
+                        {(accessTier === 'Hod Portal' || accessTier === 'Student Portal') && (
                             <div>
                                 <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2">
                                     Department / Branch

@@ -48,7 +48,7 @@ const OAuthSuccess = () => {
             setTimeout(() => {
                 const lowerRole = role.toLowerCase();
                 navigate(`/${lowerRole}`);
-            }, 1000);
+            }, 100);
         } else {
             // Missing params means failure
             navigate('/login?error=oauth_failed');

@@ -22,13 +22,17 @@ const studentSchema = new mongoose.Schema({
         required: true,
         trim: true
     },
+    email: {
+        type: String,
+        trim: true,
+        lowercase: true,
+    },
     phoneNumber: { type: String },
     otp: { type: String },
     otpExpires: { type: Date },
     lastAttendance: { type: Date },
     section: {
         type: String,
-        required: true,
         trim: true
     }
 }, { timestamps: true });

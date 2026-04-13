@@ -92,6 +92,7 @@ export const UserProvider = ({ children }) => {
                 canEditTimetable: canEdit
             }
         });
+        setLoading(false); // CRITICAL: Stop loading once login is processed
     };
 
     const updateUser = (newDetails) => {

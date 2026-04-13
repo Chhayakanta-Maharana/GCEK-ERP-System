@@ -173,8 +173,8 @@ const StudentDashboard = () => {
                     onMenuClick={() => setIsSidebarOpen(true)}
                 />
 
-                <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-background-light dark:bg-background-dark">
-                    <div className="p-4 md:p-8 min-h-full">
+                <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-background-light dark:bg-background-dark flex flex-col">
+                    <div className={`p-4 md:p-8 flex-1 flex flex-col ${['ai-assistant', 'chat'].includes(activeTab) ? 'h-full' : 'min-h-full'}`}>
                         {renderContent()}
                     </div>
                 </main>

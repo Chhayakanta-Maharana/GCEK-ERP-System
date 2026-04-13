@@ -21,8 +21,6 @@ const HODDashboard = () => {
     const { user, loading: authLoading, logout } = useUser();
     const [activeSection, setActiveSection] = useState('overview');
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-    const [showAttendanceModal, setShowAttendanceModal] = useState(false);
-    const [attendanceMarked, setAttendanceMarked] = useState(false);
 
     useEffect(() => {
         if (!authLoading && user.id && user.role !== 'HOD') {
@@ -30,23 +28,6 @@ const HODDashboard = () => {
         }
     }, [user, authLoading]);
 
-    useEffect(() => {
-        const checkAttendance = async () => {
-            if (authLoading || !user.id) return;
-            try {
-                const res = await axios.get('http://localhost:5000/api/attendance/staff-summary');
-                const marked = res.data.some(record => record.userId?._id === user.id);
-                setAttendanceMarked(marked);
-                if (!marked) {
-                    setShowAttendanceModal(true);
-                }
-            } catch (err) {
-                console.error("Error checking attendance:", err);
-            }
-        };
-        
-        checkAttendance();
-    }, [user.id, authLoading]);
 
     if (authLoading) {
         return (
@@ -517,12 +498,6 @@ const HODDashboard = () => {
                     </div>
                 </main>
             </div>
-            {showAttendanceModal && (
-                <StaffAttendanceModal 
-                    user={user} 
-                    onClose={() => setShowAttendanceModal(false)} 
-                />
-            )}
         </div>
     );
 };
