@@ -18,7 +18,19 @@ const PrincipalDashboard = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [stats, setStats] = useState(null);
     const [staffAttendance, setStaffAttendance] = useState([]);
+    const [staffStats, setStaffStats] = useState({ scheduledFacultyCount: 0, totalScheduledDuration: 0 });
+    const [pendingExtensions, setPendingExtensions] = useState([]);
     const [statsLoading, setStatsLoading] = useState(true);
+
+    const fetchPendingExtensions = async () => {
+        try {
+            const res = await fetch('http://localhost:5000/api/attendance/extensions/pending');
+            if (res.ok) {
+                const data = await res.json();
+                setPendingExtensions(data);
+            }
+        } catch(e) {}
+    };
 
     useEffect(() => {
         const fetchStats = async () => {
@@ -33,8 +45,18 @@ const PrincipalDashboard = () => {
                 const staffRes = await fetch('http://localhost:5000/api/attendance/staff-summary');
                 if (staffRes.ok) {
                     const staffData = await staffRes.json();
-                    setStaffAttendance(staffData);
+                    if (staffData.records) {
+                        setStaffAttendance(staffData.records);
+                        setStaffStats({
+                            scheduledFacultyCount: staffData.scheduledFacultyCount || 0,
+                            totalScheduledDuration: staffData.totalScheduledDuration || 0
+                        });
+                    } else {
+                        setStaffAttendance(staffData); // fallback
+                    }
                 }
+                
+                await fetchPendingExtensions();
             } catch (error) {
                 console.error("Error fetching stats:", error);
             } finally {
@@ -172,6 +194,19 @@ const PrincipalDashboard = () => {
                             >
                                 <span className="material-symbols-outlined text-sm">settings</span>
                                 Admin Settings
+                                </button>
+                            <button 
+                                onClick={async () => { 
+                                    const res = await fetch('http://localhost:5000/api/attendance/check-missing');
+                                    if (res.ok) {
+                                        alert("Missing attendance check completed and notifications sent.");
+                                        fetchPendingExtensions();
+                                    }
+                                }}
+                                className="w-full flex items-center justify-center gap-2 rounded-lg py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-all mt-2"
+                            >
+                                <span className="material-symbols-outlined text-sm">alarm_on</span>
+                                Run 6 PM Check
                             </button>
                         </div>
                     </div>
@@ -250,7 +285,13 @@ const PrincipalDashboard = () => {
                                                 <span className="material-symbols-outlined text-amber-500 font-bold">how_to_reg</span>
                                                 <h3 className="text-xl font-bold dark:text-white">Daily Staff Attendance</h3>
                                             </div>
-                                            <div className="px-3 py-1 bg-amber-500/10 text-amber-500 text-[10px] font-black rounded-full uppercase tracking-widest">Live Census</div>
+                                            <div className="flex gap-2">
+                                                <div className="px-3 py-1 bg-amber-500/10 text-amber-500 text-[10px] font-black rounded-full uppercase tracking-widest cursor-help" title="Based on Timetable Scheduled Faculties">
+                                                    Scheduled Today: {staffStats.scheduledFacultyCount} 
+                                                    ({Math.round(staffStats.totalScheduledDuration / 60)} hrs)
+                                                </div>
+                                                <div className="px-3 py-1 bg-primary/10 text-primary text-[10px] font-black rounded-full uppercase tracking-widest">Live Census</div>
+                                            </div>
                                         </div>
                                         
                                         <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar max-h-[300px]">
@@ -284,7 +325,9 @@ const PrincipalDashboard = () => {
                                                                     {record.verificationStatus === 'Verified' ? <UserCheck size={12} /> : <AlertTriangle size={12} />}
                                                                     {record.verificationStatus}
                                                                 </span>
-                                                                <p className="text-[8px] text-slate-400 mt-1 italic">{record.metadata?.backgroundDetected || 'Unknown Bg'}</p>
+                                                                <p className="text-[8px] text-slate-400 mt-1 italic">
+                                                                    {record.metadata?.durationTaken ? `${Math.round(record.metadata.durationTaken)} mins` : (record.metadata?.backgroundDetected || 'Unknown Bg')}
+                                                                </p>
                                                             </div>
                                                         </div>
                                                     ))
@@ -299,9 +342,48 @@ const PrincipalDashboard = () => {
                                             </div>
                                             <div className="p-3 bg-blue-50 dark:bg-blue-500/10 rounded-xl border border-blue-100 dark:border-blue-500/20">
                                                 <p className="text-[10px] text-blue-600 font-black uppercase tracking-widest">Support Staff</p>
-                                                <p className="text-2xl font-black text-blue-700 dark:text-blue-400">{staffAttendance.filter(r => ['Registrar', 'Staff'].includes(r.userId?.role)).length}</p>
+                                                <p className="text-2xl font-black text-blue-700 dark:text-blue-400">{staffAttendance.filter(r => ['Registrar', 'Staff'].includes(r.userId?.role) && r.verificationStatus === 'Verified').length}</p>
                                             </div>
                                         </div>
+
+                                        {/* Pending Extensions Alert Box */}
+                                        {pendingExtensions.length > 0 && (
+                                            <div className="mt-4 p-4 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-xl space-y-3">
+                                                <h4 className="text-xs font-black text-rose-600 dark:text-rose-400 uppercase tracking-widest flex items-center gap-2">
+                                                    <span className="material-symbols-outlined text-sm">warning</span> 
+                                                    Pending Missed Attendance ({pendingExtensions.length})
+                                                </h4>
+                                                {pendingExtensions.map(ext => (
+                                                    <div key={ext._id} className="flex justify-between items-center text-sm p-2 bg-white dark:bg-background-dark/50 rounded shadow-sm border border-slate-100 dark:border-border-dark">
+                                                        <span className="font-bold">{ext.facultyId?.fullName || ext.facultyId?.name}</span>
+                                                        <div className="flex gap-2">
+                                                            <button 
+                                                                onClick={async () => {
+                                                                    await fetch('http://localhost:5000/api/attendance/extensions/resolve', {
+                                                                        method: 'POST',
+                                                                        headers: { 'Content-Type': 'application/json' },
+                                                                        body: JSON.stringify({ extensionId: ext._id, status: 'Approved' })
+                                                                    });
+                                                                    fetchPendingExtensions();
+                                                                }}
+                                                                className="px-2 py-1 bg-emerald-500 text-white text-xs font-bold rounded"
+                                                            >Allow</button>
+                                                            <button 
+                                                                onClick={async () => {
+                                                                    await fetch('http://localhost:5000/api/attendance/extensions/resolve', {
+                                                                        method: 'POST',
+                                                                        headers: { 'Content-Type': 'application/json' },
+                                                                        body: JSON.stringify({ extensionId: ext._id, status: 'Rejected' })
+                                                                    });
+                                                                    fetchPendingExtensions();
+                                                                }}
+                                                                className="px-2 py-1 bg-rose-500 text-white text-xs font-bold rounded"
+                                                            >Reject</button>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 

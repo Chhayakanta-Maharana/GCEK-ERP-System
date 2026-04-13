@@ -141,7 +141,8 @@ const FacultyAttendance = () => {
         } catch (error) {
             console.error("Failed to mark attendance:", error);
             setToastType('error');
-            setToastMessage("Failed to mark attendance");
+            const serverMsg = error.response?.data?.message || "Failed to mark attendance";
+            setToastMessage(serverMsg);
             setShowToast(true);
         } finally {
             setIsSubmitting(false);

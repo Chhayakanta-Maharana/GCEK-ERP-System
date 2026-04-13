@@ -178,3 +178,132 @@ exports.getStudentsByClass = async (req, res) => {
     }
 };
 
+// ── List all students by branch (for HOD records view) ──
+exports.listStudentsByBranch = async (req, res) => {
+    try {
+        const { branch, semester, section } = req.query;
+        const query = {};
+        if (branch) query.branch = { $regex: new RegExp(`^${branch}$`, 'i') };
+        if (semester) query.semester = semester;
+        if (section) query.section = section;
+        const students = await Student.find(query).sort({ semester: 1, regdNo: 1 });
+        res.status(200).json(students);
+    } catch (error) {
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
+// ── Add a single student ──
+exports.addSingleStudent = async (req, res) => {
+    try {
+        const { regdNo, name, branch, semester, section, email, phoneNumber } = req.body;
+        if (!regdNo || !name || !branch || !semester) {
+            return res.status(400).json({ message: 'RegdNo, Name, Branch, and Semester are required.' });
+        }
+        const existing = await Student.findOne({ regdNo: regdNo.trim() });
+        if (existing) {
+            return res.status(409).json({ message: `Student with RegdNo ${regdNo} already exists.` });
+        }
+        const student = await Student.create({
+            regdNo: regdNo.trim(),
+            name: name.trim(),
+            branch, semester,
+            section: section || 'None',
+            email: email?.trim().toLowerCase() || '',
+            phoneNumber: phoneNumber || ''
+        });
+        // Create/update User record for login
+        await adminCreateUserHelper({
+            fullName: student.name,
+            email: student.email || `${student.regdNo}@gcekbpatna.ac.in`,
+            role: 'Student',
+            department: student.branch,
+            regdNo: student.regdNo,
+            phone: student.phoneNumber
+        });
+        res.status(201).json({ message: 'Student added successfully.', student });
+    } catch (error) {
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
+// ── Update a student record ──
+exports.updateStudent = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, branch, semester, section, email, phoneNumber } = req.body;
+        const student = await Student.findByIdAndUpdate(
+            id,
+            { name, branch, semester, section, email: email?.toLowerCase(), phoneNumber },
+            { new: true, runValidators: true }
+        );
+        if (!student) return res.status(404).json({ message: 'Student not found.' });
+
+        // Sync User record
+        const User = require('../models/User');
+        await User.findOneAndUpdate(
+            { regdNo: student.regdNo },
+            { fullName: student.name, department: student.branch, semester: student.semester, email: student.email },
+            { new: true }
+        );
+
+        res.status(200).json({ message: 'Student updated.', student });
+    } catch (error) {
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
+// ── Delete a student record ──
+exports.deleteStudent = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const student = await Student.findByIdAndDelete(id);
+        if (!student) return res.status(404).json({ message: 'Student not found.' });
+
+        // Also remove their User auth record
+        const User = require('../models/User');
+        await User.findOneAndDelete({ regdNo: student.regdNo, role: 'Student' });
+
+        res.status(200).json({ message: `Student ${student.name} deleted.` });
+    } catch (error) {
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
+// ── Bulk delete all students by branch (+ optional semester/section) ──
+exports.bulkDeleteStudents = async (req, res) => {
+    try {
+        const { branch, semester, section } = req.query;
+
+        if (!branch) {
+            return res.status(400).json({ message: 'Branch is required for bulk delete.' });
+        }
+
+        const query = { branch: { $regex: new RegExp(`^${branch}$`, 'i') } };
+        if (semester) query.semester = semester;
+        if (section)  query.section  = section;
+
+        // Find matching students first (to remove their User records)
+        const toDelete = await Student.find(query).select('regdNo');
+
+        if (toDelete.length === 0) {
+            return res.status(404).json({ message: 'No students found matching the given filters.' });
+        }
+
+        const regdNos = toDelete.map(s => s.regdNo);
+
+        // Delete from Student collection
+        const result = await Student.deleteMany(query);
+
+        // Delete their User login records
+        const User = require('../models/User');
+        await User.deleteMany({ regdNo: { $in: regdNos }, role: 'Student' });
+
+        res.status(200).json({
+            message: `${result.deletedCount} student(s) deleted successfully.`,
+            count: result.deletedCount
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'Server error during bulk delete.', error: error.message });
+    }
+};

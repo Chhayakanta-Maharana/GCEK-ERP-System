@@ -1,8 +1,43 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
+import { Twitter, Facebook, Linkedin, Heart } from 'lucide-react';
 
 const Home = () => {
   const navigate = useNavigate();
+  const container = useRef();
+
+  useGSAP(() => {
+    // Staggered reveal for text
+    const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+    tl.from('#hero-badge', { opacity: 0, y: 30, duration: 0.8, delay: 0.2 })
+      .from('#hero-title', { opacity: 0, y: 50, duration: 1, stagger: 0.2 }, '-=0.5')
+      .from('#hero-description', { opacity: 0, y: 30, duration: 0.8 }, '-=0.6')
+      .from('#hero-buttons', { opacity: 0, y: 20, duration: 0.6 }, '-=0.4')
+      .from('#hero-visual', { opacity: 0, scale: 0.8, duration: 1.2, ease: 'elastic.out(1, 0.5)' }, '-=1');
+
+    // Floating animation for decorative elements
+    gsap.to('#hero-floating-icon', {
+      y: -20,
+      duration: 2,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut'
+    });
+
+    gsap.to(['#hero-floating-dot-1', '#hero-floating-dot-2'], {
+      y: 15,
+      x: 10,
+      duration: 3,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+      stagger: 0.5
+    });
+  }, { scope: container });
+
   const openInMaps = () => {
     const lat = 19.9143817;
     const lng = 83.1046401;
@@ -20,7 +55,7 @@ const Home = () => {
   };
 
   return (
-    <div className="bg-background-dark text-gray-400 min-h-screen font-sans selection:bg-primary/30">
+    <div ref={container} className="bg-background-dark text-gray-400 min-h-screen font-sans selection:bg-primary/30">
       {/* Header */}
       <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background-dark/80 backdrop-blur-md">
         <div className="max-w-[1280px] mx-auto px-6 h-16 flex items-center justify-between">
@@ -111,7 +146,7 @@ const Home = () => {
             </div>
             <div className="grid md:grid-cols-3 gap-8 justify-center">
               {/* Student Module */}
-              <div className="group p-8 rounded-2xl glass-card transition-all hover:shadow-2xl hover:shadow-primary/10 cursor-pointer" onClick={() => navigate('/login', { state: { tier: 'Student Portal' } })}>
+              <div className="group p-8 rounded-2xl glass-card transition-all hover:shadow-2xl hover:shadow-primary/10 cursor-pointer" onClick={() => navigate('/login', { state: { role: 'Student' } })}>
                 <div className="size-14 rounded-lg bg-primary/20 flex items-center justify-center text-accent-neon mb-6 group-hover:scale-110 transition-transform">
                   <span className="material-symbols-outlined text-3xl">person</span>
                 </div>
@@ -133,7 +168,7 @@ const Home = () => {
               </div>
 
               {/* Faculty Module */}
-              <div className="group p-8 rounded-2xl glass-card transition-all hover:shadow-2xl hover:shadow-primary/10 cursor-pointer" onClick={() => navigate('/login', { state: { tier: 'Faculty Portal' } })}>
+              <div className="group p-8 rounded-2xl glass-card transition-all hover:shadow-2xl hover:shadow-primary/10 cursor-pointer" onClick={() => navigate('/login', { state: { role: 'Faculty' } })}>
                 <div className="size-14 rounded-lg bg-primary/20 flex items-center justify-center text-accent-neon mb-6 group-hover:scale-110 transition-transform">
                   <span className="material-symbols-outlined text-3xl">school</span>
                 </div>
@@ -155,7 +190,7 @@ const Home = () => {
               </div>
 
               {/* HOD Module */}
-              <div className="group p-8 rounded-2xl glass-card transition-all hover:shadow-2xl hover:shadow-primary/10 cursor-pointer" onClick={() => navigate('/login', { state: { tier: 'Hod Portal' } })}>
+              <div className="group p-8 rounded-2xl glass-card transition-all hover:shadow-2xl hover:shadow-primary/10 cursor-pointer" onClick={() => navigate('/login', { state: { role: 'HOD' } })}>
                 <div className="size-14 rounded-lg bg-primary/20 flex items-center justify-center text-accent-neon mb-6 group-hover:scale-110 transition-transform">
                   <span className="material-symbols-outlined text-3xl">analytics</span>
                 </div>
@@ -177,7 +212,7 @@ const Home = () => {
               </div>
 
               {/* Principal Module */}
-              <div className="group p-8 rounded-2xl glass-card transition-all hover:shadow-2xl hover:shadow-primary/10 cursor-pointer" onClick={() => navigate('/login', { state: { tier: 'Principal Portal' } })}>
+              <div className="group p-8 rounded-2xl glass-card transition-all hover:shadow-2xl hover:shadow-primary/10 cursor-pointer" onClick={() => navigate('/login', { state: { role: 'Principal' } })}>
                 <div className="size-14 rounded-lg bg-primary/20 flex items-center justify-center text-accent-neon mb-6 group-hover:scale-110 transition-transform">
                   <span className="material-symbols-outlined text-3xl">admin_panel_settings</span>
                 </div>
@@ -199,7 +234,7 @@ const Home = () => {
               </div>
 
               {/* Dean Module */}
-              <div className="group p-8 rounded-2xl glass-card transition-all hover:shadow-2xl hover:shadow-primary/10 cursor-pointer" onClick={() => navigate('/login', { state: { tier: 'Dean Portal' } })}>
+              <div className="group p-8 rounded-2xl glass-card transition-all hover:shadow-2xl hover:shadow-primary/10 cursor-pointer" onClick={() => navigate('/login', { state: { role: 'Dean' } })}>
                 <div className="size-14 rounded-lg bg-primary/20 flex items-center justify-center text-accent-neon mb-6 group-hover:scale-110 transition-transform">
                   <span className="material-symbols-outlined text-3xl">supervisor_account</span>
                 </div>
@@ -295,39 +330,49 @@ const Home = () => {
           <div className="grid grid-cols-2 md:grid-cols-3 gap-16">
             <div className="flex flex-col gap-5">
               <h4 className="font-bold text-xs uppercase tracking-[0.2em] text-accent-neon">Quick Links</h4>
-              <nav className="flex flex-col gap-3 text-sm text-gray-400">
+              <nav className="flex flex-col gap-3 text-sm text-gray-400 font-medium">
                 <a href="#" className="hover:text-white transition-colors">Home</a>
                 <a href="#about" className="hover:text-white transition-colors">About Us</a>
                 <a href="#modules" className="hover:text-white transition-colors">ERP Modules</a>
-                <a href="#" className="hover:text-white transition-colors">Contact</a>
+                <a href="#location" className="hover:text-white transition-colors">Location</a>
               </nav>
             </div>
             <div className="flex flex-col gap-5">
-              <h4 className="font-bold text-xs uppercase tracking-[0.2em] text-accent-neon">Resources</h4>
-              <nav className="flex flex-col gap-3 text-sm text-gray-400">
-                <a href="#" className="hover:text-white transition-colors">Student Portal</a>
-                <a href="#" className="hover:text-white transition-colors">Faculty Login</a>
-                <a href="#" className="hover:text-white transition-colors">Academic Calendar</a>
-                <a href="#" className="hover:text-white transition-colors">Circulars</a>
+              <h4 className="font-bold text-xs uppercase tracking-[0.2em] text-accent-neon">Portals</h4>
+              <nav className="flex flex-col gap-3 text-sm text-gray-400 font-medium">
+                <button onClick={() => navigate('/login', { state: { role: 'Student' } })} className="text-left hover:text-white transition-colors cursor-pointer">Student Portal</button>
+                <button onClick={() => navigate('/login', { state: { role: 'Faculty' } })} className="text-left hover:text-white transition-colors cursor-pointer">Faculty Login</button>
+                <button onClick={() => navigate('/login', { state: { role: 'HOD' } })} className="text-left hover:text-white transition-colors cursor-pointer">HOD Portal</button>
+                <button onClick={() => navigate('/login', { state: { role: 'Principal' } })} className="text-left hover:text-white transition-colors cursor-pointer">Principal Office</button>
               </nav>
             </div>
             <div className="flex flex-col gap-5">
               <h4 className="font-bold text-xs uppercase tracking-[0.2em] text-accent-neon">Support</h4>
-              <nav className="flex flex-col gap-3 text-sm text-gray-400">
-                <a href="#" className="hover:text-white transition-colors">IT Desk</a>
+              <nav className="flex flex-col gap-3 text-sm text-gray-400 font-medium">
+                <a href="mailto:support@gcekbpatna.ac.in" className="hover:text-white transition-colors">IT Desk</a>
+                <button onClick={() => navigate('/terms')} className="text-left hover:text-white transition-colors cursor-pointer">Terms and Conditions</button>
                 <a href="#" className="hover:text-white transition-colors">Feedback</a>
-                <a href="#" className="hover:text-white transition-colors">Security</a>
-                <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
+                <button onClick={() => navigate('/terms')} className="text-left hover:text-white transition-colors cursor-pointer">Privacy Policy</button>
               </nav>
             </div>
           </div>
         </div>
         <div className="max-w-[1280px] mx-auto mt-16 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6 text-xs text-gray-500">
-          <p>© 2024 Government College of Engineering, Kalahandi. All rights reserved.</p>
-          <div className="flex gap-8">
-            <a href="#" className="hover:text-accent-neon transition-colors">Twitter</a>
-            <a href="#" className="hover:text-accent-neon transition-colors">LinkedIn</a>
-            <a href="#" className="hover:text-accent-neon transition-colors">Facebook</a>
+          <div className="flex items-center gap-1 font-medium">
+            <p>© 2024 GCEK, Kalahandi. Made with</p>
+            <Heart className="size-3 text-red-500 fill-red-500" />
+            <p>for Excellence.</p>
+          </div>
+          <div className="flex gap-6">
+            <a href="https://twitter.com" target="_blank" rel="noreferrer" className="size-8 rounded-full bg-white/5 flex items-center justify-center hover:bg-primary/20 hover:text-primary transition-all">
+              <Twitter className="size-4" />
+            </a>
+            <a href="https://linkedin.com" target="_blank" rel="noreferrer" className="size-8 rounded-full bg-white/5 flex items-center justify-center hover:bg-primary/20 hover:text-primary transition-all">
+              <Linkedin className="size-4" />
+            </a>
+            <a href="https://facebook.com" target="_blank" rel="noreferrer" className="size-8 rounded-full bg-white/5 flex items-center justify-center hover:bg-primary/20 hover:text-primary transition-all">
+              <Facebook className="size-4" />
+            </a>
           </div>
         </div>
       </footer>

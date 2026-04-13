@@ -10,14 +10,11 @@ import LeaveApprovals from '../components/LeaveApprovals';
 import LeaveApplication from '../components/LeaveApplication';
 import MessagingHub from './MessagingHub';
 import { X, Check } from 'lucide-react';
-import StaffAttendanceModal from '../components/StaffAttendanceModal';
 
 const DeanDashboard = () => {
     const { user, loading: authLoading } = useUser();
     const [activeSection, setActiveSection] = useState('overview');
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-    const [showAttendanceModal, setShowAttendanceModal] = useState(false);
-    const [attendanceMarked, setAttendanceMarked] = useState(false);
 
     useEffect(() => {
         if (!authLoading && user.id && user.role !== 'Dean') {
@@ -25,23 +22,6 @@ const DeanDashboard = () => {
         }
     }, [user, authLoading]);
 
-    useEffect(() => {
-        const checkAttendance = async () => {
-            if (authLoading || !user.id) return;
-            try {
-                const res = await axios.get('http://localhost:5000/api/attendance/staff-summary');
-                const marked = res.data.some(record => record.userId?._id === user.id);
-                setAttendanceMarked(marked);
-                if (!marked) {
-                    setShowAttendanceModal(true);
-                }
-            } catch (err) {
-                console.error("Error checking attendance:", err);
-            }
-        };
-        
-        checkAttendance();
-    }, [user.id, authLoading]);
 
     if (authLoading) {
         return (
@@ -410,12 +390,6 @@ const DeanDashboard = () => {
                     </div>
                 </main>
             </div>
-            {showAttendanceModal && (
-                <StaffAttendanceModal 
-                    user={user} 
-                    onClose={() => setShowAttendanceModal(false)} 
-                />
-            )}
         </div>
     );
 };

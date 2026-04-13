@@ -13,15 +13,12 @@ import ProfileSettings from '../components/ProfileSettings';
 import ReportsAnalytics from '../components/ReportsAnalytics';
 import LeaveApplication from '../components/LeaveApplication';
 import LeaveApprovals from '../components/LeaveApprovals';
-import StaffAttendanceModal from '../components/StaffAttendanceModal';
 import axios from 'axios';
 
 const FacultyDashboard = () => {
     const { user, loading: authLoading } = useUser();
     const [activeSection, setActiveSection] = useState('overview');
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-    const [showAttendanceModal, setShowAttendanceModal] = useState(false);
-    const [attendanceMarked, setAttendanceMarked] = useState(false);
 
     useEffect(() => {
         if (!authLoading && user.id && (user.role !== 'Faculty' && user.role !== 'HOD')) {
@@ -29,23 +26,6 @@ const FacultyDashboard = () => {
         }
     }, [user, authLoading]);
 
-    useEffect(() => {
-        const checkAttendance = async () => {
-            if (authLoading || !user.id) return;
-            try {
-                const res = await axios.get('http://localhost:5000/api/attendance/staff-summary');
-                const marked = res.data.some(record => record.userId?._id === user.id);
-                setAttendanceMarked(marked);
-                if (!marked) {
-                    setShowAttendanceModal(true);
-                }
-            } catch (err) {
-                console.error("Error checking attendance:", err);
-            }
-        };
-        
-        checkAttendance();
-    }, [user.id, authLoading]);
 
     if (authLoading) {
         return (
@@ -400,12 +380,6 @@ const FacultyDashboard = () => {
                     </div>
                 </main>
             </div>
-            {showAttendanceModal && (
-                <StaffAttendanceModal 
-                    user={user} 
-                    onClose={() => setShowAttendanceModal(false)} 
-                />
-            )}
         </div>
     );
 };

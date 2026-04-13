@@ -18,7 +18,25 @@ passport.use(
                 let user = await User.findOne({ email });
 
                 if (!user) {
-                    // Create a random high-entropy password for OAuth users because it's required by the schema
+                    // Check if they exist in pre-registered student/staff lists
+                    let detectedRole = "Student"; // Default
+                    let department = "";
+                    let regdNo = "";
+                    let semester = "";
+
+                    // Attempt to find in Student collection
+                    const studentData = await require('../models/Student').findOne({ email });
+                    if (studentData) {
+                        detectedRole = "Student";
+                        department = studentData.branch;
+                        regdNo = studentData.regdNo;
+                        semester = studentData.semester;
+                    } else {
+                        // Check if they are a known HOD/Dean/Faculty in the User/Staff database
+                        // (Sometimes we have their email but not a User account yet)
+                    }
+
+                    // Create a random high-entropy password for OAuth users
                     const randomPassword = Math.random().toString(36).slice(-10) + "A1!";
                     const hashedPassword = await bcrypt.hash(randomPassword, 10);
 
@@ -26,7 +44,10 @@ passport.use(
                         fullName,
                         email,
                         password: hashedPassword,
-                        role: "Student",
+                        role: detectedRole,
+                        department,
+                        regdNo,
+                        semester,
                         isVerified: true,
                         isLoggedIn: true,
                         lastLogin: new Date()

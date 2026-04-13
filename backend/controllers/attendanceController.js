@@ -19,6 +19,21 @@ exports.markAttendance = async (req, res) => {
         const parsedDate = new Date(date);
         parsedDate.setHours(0, 0, 0, 0); // Normalize to start of day
 
+        const today = new Date();
+        const isToday = parsedDate.getDate() === today.getDate() && parsedDate.getMonth() === today.getMonth() && parsedDate.getFullYear() === today.getFullYear();
+        const hr = today.getHours();
+
+        // If today and past 18:00, or a past date completely
+        const isLate = (isToday && hr >= 18) || (!isToday && parsedDate < new Date(today.setHours(0,0,0,0)));
+
+        if (isLate) {
+            const AttendanceExtension = require('../models/AttendanceExtension');
+            const extension = await AttendanceExtension.findOne({ facultyId, date: parsedDate, status: 'Approved' });
+            if (!extension) {
+                return res.status(403).json({ message: "Attendance submission deadline (6 PM) has passed. Please wait for Principal's approval." });
+            }
+        }
+
         // Check if attendance already exists for this class on this date
         let attendance = await Attendance.findOne({
             facultyId,
@@ -51,6 +66,32 @@ exports.markAttendance = async (req, res) => {
         });
 
         await attendance.save();
+
+        // Automatically mark faculty as present
+        const { getScheduledDuration } = require('../utils/timetableUtils');
+        const duration = await getScheduledDuration(branch, semester, section, subject, date);
+        const StaffAttendance = require('../models/StaffAttendance');
+        
+        let existingStaffAtt = await StaffAttendance.findOne({
+            userId: facultyId,
+            date: { $gte: parsedDate, $lt: new Date(parsedDate.getTime() + 24*60*60*1000) }
+        });
+
+        if (!existingStaffAtt) {
+            await StaffAttendance.create({
+                userId: facultyId,
+                date: parsedDate,
+                status: 'Present',
+                verificationStatus: 'Verified',
+                metadata: {
+                    backgroundDetected: 'Auto-marked via student attendance',
+                    faceMatched: false,
+                    durationTaken: duration,
+                    timestamp: new Date()
+                }
+            });
+        }
+
         res.status(201).json({ message: "Attendance marked successfully", attendance });
     } catch (error) {
         console.error("Error marking attendance:", error);
@@ -710,9 +751,44 @@ exports.getStaffAttendanceSummary = async (req, res) => {
 
         const attendanceRecords = await StaffAttendance.find({
             date: { $gte: today, $lt: new Date(today.getTime() + 24 * 60 * 60 * 1000) }
-        }).populate('userId', 'fullName role department');
+        }).populate('userId', 'fullName name role department');
 
-        res.status(200).json(attendanceRecords);
+        // Calculate today's scheduled stats from timetable
+        const Timetable = require('../models/Timetable');
+        const { parseTime } = require('../utils/timetableUtils');
+        const weekday = today.toLocaleDateString('en-US', { weekday: 'long' });
+        
+        const timetables = await Timetable.find();
+        const scheduledFaculties = new Set();
+        let totalDurationMins = 0;
+
+        for (const t of timetables) {
+            const daySchedule = t.schedule?.find(d => d.day?.toLowerCase() === weekday.toLowerCase());
+            if (!daySchedule) continue;
+
+            for (const p of daySchedule.periods) {
+                if (p.subject && p.faculty) {
+                    scheduledFaculties.add(p.faculty);
+                    const slot = t.timeSlots.find(s => s.id === p.slotId);
+                    let mins = 60;
+                    if (slot && slot.time) {
+                        const parts = slot.time.split('-');
+                        if (parts.length === 2) {
+                            const start = parseTime(parts[0]);
+                            const end = parseTime(parts[1]);
+                            if (end > start) mins = end - start;
+                        }
+                    }
+                    totalDurationMins += mins;
+                }
+            }
+        }
+
+        res.status(200).json({
+            records: attendanceRecords,
+            scheduledFacultyCount: scheduledFaculties.size,
+            totalScheduledDuration: totalDurationMins
+        });
     } catch (error) {
         console.error("Error fetching staff attendance summary:", error);
         res.status(500).json({ message: "Internal server error" });

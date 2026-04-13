@@ -16,6 +16,7 @@ import DeanDashboard from './pages/DeanDashboard';
 import MessagingHub from './pages/MessagingHub';
 import FacultyDashboard from './pages/FacultyDashboard';
 import RegistrarDashboard from './pages/RegistrarDashboard';
+import TermsAndConditions from './pages/TermsAndConditions';
 import NotFound from './pages/NotFound';
 
 function App() {
@@ -33,9 +34,10 @@ function App() {
               <Route path="/student" element={<StudentDashboard />} />
               <Route path="/faculty" element={<FacultyDashboard />} />
               <Route path="/principal" element={<PrincipalDashboard />} />
-               <Route path="/dean" element={<DeanDashboard />} />
+              <Route path="/dean" element={<DeanDashboard />} />
               <Route path="/registrar" element={<RegistrarDashboard />} />
               <Route path="/messages" element={<MessagingHub />} />
+              <Route path="/terms" element={<TermsAndConditions />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </UserProvider>
