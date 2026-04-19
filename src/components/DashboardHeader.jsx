@@ -94,7 +94,7 @@ const DashboardHeader = ({ title, onNavigate, onMenuClick }) => {
     };
 
     return (
-        <header className="h-16 flex-shrink-0 flex items-center justify-between px-4 sm:px-8 bg-white dark:bg-background-dark border-b border-slate-200 dark:border-border-dark relative z-20">
+        <header className="h-16 flex-shrink-0 flex items-center justify-between px-2 xs:px-4 sm:px-8 bg-white dark:bg-background-dark border-b border-slate-200 dark:border-border-dark relative z-20">
             {/* ... (search and left side remains same) */}
             <div className="flex items-center gap-3 sm:gap-6">
                 {onMenuClick && (
@@ -106,7 +106,7 @@ const DashboardHeader = ({ title, onNavigate, onMenuClick }) => {
                         <span className="material-symbols-outlined">menu</span>
                     </button>
                 )}
-                <h2 className="text-lg font-bold tracking-tight capitalize text-slate-900 dark:text-white truncate max-w-[150px] sm:max-w-none">{title}</h2>
+                <h2 className="text-sm xs:text-lg font-bold tracking-tight capitalize text-slate-900 dark:text-white truncate max-w-[100px] xs:max-w-[150px] sm:max-w-none">{title}</h2>
                 <div className="relative group hidden sm:block">
                     {/* ... Search Input ... */}
                     <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xl">search</span>

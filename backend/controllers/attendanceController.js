@@ -70,7 +70,6 @@ exports.markAttendance = async (req, res) => {
         // Automatically mark faculty as present
         const { getScheduledDuration } = require('../utils/timetableUtils');
         const duration = await getScheduledDuration(branch, semester, section, subject, date);
-        const StaffAttendance = require('../models/StaffAttendance');
         
         let existingStaffAtt = await StaffAttendance.findOne({
             userId: facultyId,

@@ -161,8 +161,8 @@ const MessagingHub = () => {
                         <span className="material-symbols-outlined text-3xl">campaign</span>
                     </div>
                     <div>
-                        <h1 className="text-2xl font-black tracking-tight dark:text-white">Notice Board</h1>
-                        <p className="text-xs text-slate-500 font-medium">Official announcements and institutional updates</p>
+                        <h1 className="text-xl xs:text-2xl font-black tracking-tight dark:text-white">Notice Board</h1>
+                        <p className="text-[10px] xs:text-xs text-slate-500 font-medium lowercase xs:normal-case">Official institutional updates</p>
                     </div>
                 </div>
 
@@ -253,8 +253,8 @@ const MessagingHub = () => {
                                     )}
                                 </div>
                             </div>
-                            <h2 className="text-xl font-bold dark:text-white mb-2 group-hover:text-primary transition-colors">{notice.title}</h2>
-                            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{notice.content}</p>
+                            <h2 className="text-lg xs:text-xl font-bold dark:text-white mb-2 group-hover:text-primary transition-colors">{notice.title}</h2>
+                            <p className="text-[13px] xs:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{notice.content}</p>
                             
                             {(notice.recipients?.length > 0 || notice.targetBranches?.length > 0) && (
                                 <div className="mt-6 pt-4 border-t border-slate-100 dark:border-border-dark flex flex-wrap gap-2">
@@ -306,7 +306,7 @@ const MessagingHub = () => {
                             </button>
                         </div>
                         
-                        <form onSubmit={handleCreateNotice} className="p-8 space-y-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
+                        <form onSubmit={handleCreateNotice} className="p-4 xs:p-8 space-y-6 max-h-[85vh] md:max-h-[70vh] overflow-y-auto custom-scrollbar">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div className="space-y-4">
                                     <div>
@@ -442,7 +442,7 @@ const MessagingHub = () => {
                             </div>
                         </form>
                         
-                        <div className="p-6 border-t border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-background-dark/50 flex justify-end gap-3 items-center">
+                        <div className="p-4 xs:p-6 border-t border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-background-dark/50 flex flex-wrap justify-end gap-3 items-center">
                             <p className="mr-auto text-[10px] text-slate-400 font-bold uppercase hidden sm:block">Draft auto-saved {new Date().toLocaleTimeString()}</p>
                             <button type="button" onClick={() => setIsComposeOpen(false)} className="px-6 py-2.5 text-xs font-black text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 uppercase tracking-widest transition-all">Discard</button>
                             <button 

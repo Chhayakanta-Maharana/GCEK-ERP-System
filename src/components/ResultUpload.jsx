@@ -341,7 +341,7 @@ const ResultUpload = () => {
                     </div>
                 ) : (
                     <div className="overflow-x-auto flex-1 custom-scrollbar">
-                        <table className="w-full text-left border-collapse">
+                        <table className="w-full text-left border-collapse mobile-card-view">
                             <thead>
                                 <tr className="bg-slate-50 dark:bg-background-dark/50 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-border-dark">
                                     <th className="px-6 py-4 font-bold w-20">No.</th>
@@ -353,21 +353,21 @@ const ResultUpload = () => {
                             <tbody className="divide-y divide-slate-100 dark:divide-border-dark">
                                 {students.map((student, index) => (
                                     <tr key={student._id || student.regdNo} className="hover:bg-slate-50/50 dark:hover:bg-background-dark/30 transition-colors group">
-                                        <td className="px-6 py-4 text-sm text-slate-500 dark:text-slate-400">{index + 1}</td>
-                                        <td className="px-6 py-4">
+                                        <td data-label="No." className="px-6 py-4 text-sm text-slate-500 dark:text-slate-400">{index + 1}</td>
+                                        <td data-label="Roll No." className="px-6 py-4">
                                             <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-background-dark px-2 py-1 rounded">
                                                 {student.regdNo}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+                                        <td data-label="Student" className="px-6 py-4">
+                                            <div className="flex items-center gap-3 md:justify-start justify-end">
+                                                <div className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs hidden md:flex">
                                                     {student.name.charAt(0)}
                                                 </div>
                                                 <span className="text-sm font-medium dark:text-white">{student.name}</span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 text-center">
+                                        <td data-label="Marks" className="px-6 py-4 text-center">
                                             <input
                                                 type="number"
                                                 min="0"
@@ -427,7 +427,7 @@ const ResultUpload = () => {
                     </div>
                 ) : (
                     <div className="overflow-x-auto flex-1 custom-scrollbar">
-                        <table className="w-full text-left border-collapse">
+                        <table className="w-full text-left border-collapse mobile-card-view">
                             <thead>
                                 <tr className="bg-slate-50 dark:bg-background-dark/50 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-border-dark">
                                     <th className="px-6 py-4 font-bold">Date Uploaded</th>
@@ -440,36 +440,39 @@ const ResultUpload = () => {
                             <tbody className="divide-y divide-slate-100 dark:divide-border-dark">
                                 {uploadedResults.map((res, index) => (
                                     <tr key={index} className="hover:bg-slate-50/50 dark:hover:bg-background-dark/30 transition-colors">
-                                        <td className="px-6 py-4 text-sm font-medium dark:text-slate-300">
+                                        <td data-label="Date" className="px-6 py-4 text-sm font-medium dark:text-slate-300">
                                             {new Date(res.date).toLocaleDateString('en-GB')}
                                         </td>
-                                        <td className="px-6 py-4 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                        <td data-label="Exam" className="px-6 py-4 text-sm font-semibold text-slate-700 dark:text-slate-200">
                                             {res.examType}
                                         </td>
-                                        <td className="px-6 py-4 text-sm font-bold text-slate-600 dark:text-slate-400">
+                                        <td data-label="Max Marks" className="px-6 py-4 text-sm font-bold text-slate-600 dark:text-slate-400">
                                             {res.maxMarks}
                                         </td>
-                                        <td className="px-6 py-4 text-center">
+                                        <td data-label="Students" className="px-6 py-4 text-center">
                                             <span className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 px-2 py-1 rounded text-xs font-bold">
                                                 {res.records?.length || 0} Students
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <button
-                                                    onClick={() => handleEditResult(res)}
-                                                    className="p-1.5 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
-                                                    title="Edit Marks"
-                                                >
-                                                    <span className="material-symbols-outlined text-sm">edit</span>
-                                                </button>
-                                                <button
-                                                    onClick={() => handleDeleteResult(res._id)}
-                                                    className="p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
-                                                    title="Delete Marks"
-                                                >
-                                                    <span className="material-symbols-outlined text-sm">delete</span>
-                                                </button>
+                                        <td data-label="Actions" className="px-6 py-4 text-right">
+                                            <div className="flex items-center md:justify-end justify-between w-full md:w-auto gap-2">
+                                                <span className="md:hidden text-xs text-slate-500">Manage:</span>
+                                                <div className="flex gap-2">
+                                                    <button
+                                                        onClick={() => handleEditResult(res)}
+                                                        className="p-1.5 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                                                        title="Edit Marks"
+                                                    >
+                                                        <span className="material-symbols-outlined text-sm">edit</span>
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDeleteResult(res._id)}
+                                                        className="p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                                                        title="Delete Marks"
+                                                    >
+                                                        <span className="material-symbols-outlined text-sm">delete</span>
+                                                    </button>
+                                                </div>
                                             </div>
                                         </td>
                                     </tr>

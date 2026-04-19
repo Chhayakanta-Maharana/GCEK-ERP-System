@@ -23,12 +23,13 @@ const ROLE_NAV = {
   HOD: '/hod',
   Principal: '/principal',
   Dean: '/dean',
+  Registrar: '/registrar',
 };
 
 const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useUser();
+  const { login, user, loading: authLoading } = useUser();
   const cardRef = useRef();
 
   useGSAP(() => {
@@ -44,10 +45,27 @@ const Login = () => {
   const [role, setRole] = useState('Student');
 
   useEffect(() => {
+    // Wait until auth state is confirmed
+    if (authLoading) return;
+
+    // If user is already logged in, redirect them away from login page
+    if (user && (user.id || user._id)) {
+      const ROLE_PATHS = {
+          'Student': '/student',
+          'Faculty': '/faculty',
+          'HOD': '/hod',
+          'Principal': '/principal',
+          'Dean': '/dean',
+          'Registrar': '/registrar'
+      };
+      const destination = location.state?.from?.pathname || ROLE_PATHS[user.role] || '/student';
+      navigate(destination, { replace: true });
+    }
+
     if (location.state && location.state.role) {
       setRole(location.state.role);
     }
-  }, [location.state]);
+  }, [user, authLoading, location.state, navigate]);
   const [viewMode, setViewMode] = useState('form'); // 'form' | 'otp'
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -133,7 +151,9 @@ const Login = () => {
         phone: res.data.user.phone || '',
         bio: res.data.user.bio || '',
       });
-      navigate(ROLE_NAV[res.data.user.role] || '/student');
+      
+      const destination = location.state?.from?.pathname || ROLE_NAV[res.data.user.role] || '/student';
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Invalid or expired OTP.');
     } finally {
@@ -142,13 +162,13 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-background-dark text-[#0d121b] dark:text-gray-400 font-sans flex items-center justify-center p-4">
+    <div className="min-h-screen bg-white dark:bg-background-dark text-[#0d121b] dark:text-gray-400 font-sans flex items-center justify-center p-2 xs:p-4">
       <div ref={cardRef} className="bg-white dark:bg-[#0F1419] rounded-2xl shadow-2xl w-full max-w-md">
 
         {/* ── Header ── */}
         <div className="h-32 bg-gradient-to-br from-primary/10 via-accent-neon/5 to-primary/20 dark:from-primary/20 dark:to-accent-neon/20 rounded-t-2xl flex flex-col items-center justify-center gap-1">
-          <h2 className="text-3xl font-black text-[#0d121b] dark:text-white">GCEK Portal</h2>
-          <p className="text-xs font-bold uppercase tracking-wider text-primary dark:text-accent-neon">Enterprise ERP Environment</p>
+          <h2 className="text-2xl xs:text-3xl font-black text-[#0d121b] dark:text-white">GCEK Portal</h2>
+          <p className="text-[10px] xs:text-xs font-bold uppercase tracking-wider text-primary dark:text-accent-neon">Enterprise ERP Environment</p>
         </div>
 
         {/* ── Role Tabs (only on form view) ── */}
@@ -160,7 +180,7 @@ const Login = () => {
                   key={key}
                   type="button"
                   onClick={() => handleRoleChange(key)}
-                  className={`flex flex-col items-center py-2 px-1 rounded-lg text-[10px] font-bold uppercase tracking-wide transition-all gap-0.5 ${role === key
+                  className={`flex flex-col items-center py-2 px-0.5 rounded-lg text-[9px] xs:text-[10px] font-bold uppercase tracking-wide transition-all gap-0.5 ${role === key
                       ? 'bg-white dark:bg-background-dark text-primary dark:text-accent-neon shadow-sm'
                       : 'text-gray-500 dark:text-gray-500 hover:text-gray-800 dark:hover:text-gray-300'
                     }`}
@@ -191,7 +211,7 @@ const Login = () => {
 
         {/* ══════════ FORM VIEW ══════════ */}
         {viewMode === 'form' && (
-          <form onSubmit={handleSendOtp} className="p-6 space-y-4">
+          <form onSubmit={handleSendOtp} className="p-4 xs:p-6 space-y-4">
 
             {/* ── Student: Regd No ── */}
             {role === 'Student' && (

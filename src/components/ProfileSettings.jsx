@@ -89,10 +89,10 @@ const ProfileSettings = () => {
     return (
         <div className="max-w-4xl mx-auto space-y-6 animate-fade-in-up">
             {/* Header */}
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h2 className="text-2xl font-bold text-slate-900 dark:text-white">My Profile</h2>
-                    <p className="text-slate-500 dark:text-slate-400">Manage your personal information and account settings.</p>
+                    <h2 className="text-xl xs:text-2xl font-bold text-slate-900 dark:text-white">My Profile</h2>
+                    <p className="text-xs xs:text-sm text-slate-500 dark:text-slate-400">Manage your personal information and account settings.</p>
                 </div>
                 {!isEditing && (
                     <button
@@ -124,7 +124,7 @@ const ProfileSettings = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Profile Card (Left) */}
                 <div className="lg:col-span-1">
-                    <div className="bg-white dark:bg-surface-dark rounded-xl border border-slate-200 dark:border-border-dark p-6 flex flex-col items-center text-center">
+                    <div className="bg-white dark:bg-surface-dark rounded-xl border border-slate-200 dark:border-border-dark p-4 xs:p-6 flex flex-col items-center text-center">
                         {/* Avatar */}
                         <div className="relative group">
                             <div className="size-32 rounded-full overflow-hidden border-4 border-slate-100 dark:border-border-dark/50">
@@ -176,7 +176,7 @@ const ProfileSettings = () => {
 
                 {/* Details Form (Right) */}
                 <div className="lg:col-span-2">
-                    <form onSubmit={handleSubmit} className="bg-white dark:bg-surface-dark rounded-xl border border-slate-200 dark:border-border-dark p-6 space-y-6">
+                    <form onSubmit={handleSubmit} className="bg-white dark:bg-surface-dark rounded-xl border border-slate-200 dark:border-border-dark p-4 xs:p-6 space-y-6">
 
                         {/* Section: Account Details (Read-only) */}
                         <div>

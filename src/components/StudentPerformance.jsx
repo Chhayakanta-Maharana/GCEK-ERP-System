@@ -155,7 +155,7 @@ const StudentPerformance = () => {
                 <span className="inline-block px-3 py-1 mb-4 text-xs font-bold tracking-wider uppercase text-primary bg-primary/10 rounded-full">
                     Reporting Portal
                 </span>
-                <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-4 dark:text-white">
+                <h1 className="text-2xl xs:text-4xl md:text-5xl font-extrabold tracking-tight mb-4 dark:text-white">
                     Student <span className="text-primary">Performance</span>
                 </h1>
                 <p className="text-slate-600 dark:text-slate-400 max-w-2xl text-lg">
@@ -412,7 +412,7 @@ const StudentPerformance = () => {
                             </div>
                             <div className="p-6">
                                 <div className="overflow-x-auto">
-                                    <table className="w-full text-sm text-left">
+                                    <table className="w-full text-sm text-left mobile-card-view">
                                         <thead className="text-xs text-slate-500 uppercase bg-slate-50 dark:bg-black/20">
                                             <tr>
                                                 <th className="px-4 py-3 rounded-l-lg">Registration No</th>
@@ -424,12 +424,12 @@ const StudentPerformance = () => {
                                         <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                                             {batchStats.passoutAnalysis.map((student, idx) => (
                                                 <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
-                                                    <td className="px-4 py-3 font-mono font-medium dark:text-white">{student.regNo}</td>
-                                                    <td className="px-4 py-3 font-medium text-slate-700 dark:text-slate-300">{student.name}</td>
-                                                    <td className="px-4 py-3 text-red-600 dark:text-red-400 font-medium">
+                                                    <td data-label="Reg No." className="px-4 py-3 font-mono font-medium dark:text-white md:justify-start justify-end">{student.regNo}</td>
+                                                    <td data-label="Name" className="px-4 py-3 font-medium text-slate-700 dark:text-slate-300 md:justify-start justify-end">{student.name}</td>
+                                                    <td data-label="Subjects" className="px-4 py-3 text-red-600 dark:text-red-400 font-medium md:justify-start justify-end">
                                                         {student.pendingSubjects.join(", ")}
                                                     </td>
-                                                    <td className="px-4 py-3 text-slate-500">{student.contact}</td>
+                                                    <td data-label="Contact" className="px-4 py-3 text-slate-500 md:justify-start justify-end">{student.contact}</td>
                                                 </tr>
                                             ))}
                                         </tbody>
@@ -545,11 +545,11 @@ const StudentPerformance = () => {
                                         {studentReport.sgpa.map((score, index) => (
                                             <div key={index} className="flex items-center justify-between p-2 hover:bg-slate-50 dark:hover:bg-white/5 rounded-lg border-b border-slate-50 dark:border-white/5 print:border-slate-200">
                                                 <span className="text-sm font-bold text-slate-600 dark:text-slate-300 print:text-black">Semester {index + 1}</span>
-                                                <div className="flex items-center gap-4">
-                                                    <div className="w-32 h-2 rounded-full bg-slate-100 dark:bg-white/10 print:bg-slate-200 overflow-hidden">
+                                                <div className="flex items-center gap-2 xs:gap-4 flex-1 justify-end md:justify-start">
+                                                    <div className="w-16 xs:w-32 h-2 rounded-full bg-slate-100 dark:bg-white/10 print:bg-slate-200 overflow-hidden">
                                                         <div className="h-full bg-primary print:bg-black" style={{ width: `${(score / 10) * 100}%` }}></div>
                                                     </div>
-                                                    <span className="font-mono font-bold text-slate-800 dark:text-white print:text-black w-10 text-right">{score}</span>
+                                                    <span className="font-mono font-bold text-slate-800 dark:text-white print:text-black w-8 xs:w-10 text-right">{score}</span>
                                                 </div>
                                             </div>
                                         ))}

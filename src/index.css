@@ -185,3 +185,63 @@ input[type="number"]::-webkit-outer-spin-button {
 input[type="number"] {
   -moz-appearance: textfield;
 }
+
+/* --- Responsive & Mobile First Utilities --- */
+
+@layer utilities {
+  /* Mobile Card View Pattern */
+  .mobile-card-view {
+    @apply grid grid-cols-1 gap-4 md:table w-full;
+  }
+  
+  .mobile-card-view thead {
+    @apply hidden md:table-header-group;
+  }
+  
+  .mobile-card-view tbody {
+    @apply flex flex-col gap-4 md:table-row-group;
+  }
+  
+  .mobile-card-view tr {
+    @apply bg-white dark:bg-surface-dark border border-slate-200 dark:border-border-dark p-4 rounded-xl flex flex-col gap-2 md:table-row md:border-none md:p-0 md:rounded-none;
+  }
+  
+  .mobile-card-view td {
+    @apply flex justify-between items-center text-sm md:table-cell md:py-4 md:px-6;
+  }
+  
+  .mobile-card-view td::before {
+    content: attr(data-label);
+    @apply font-bold text-slate-500 md:hidden;
+  }
+}
+
+/* Compact Adjustments for Ultra-Narrow Screens (Z Fold Folded - 280px) */
+@media (max-width: 320px) {
+  :root {
+    --fold-padding: 0.5rem;
+  }
+  
+  .fold-compact-text {
+    font-size: 0.75rem !important;
+    line-height: 1.1 !important;
+  }
+  
+  .fold-compact-padding {
+    padding: var(--fold-padding) !important;
+  }
+  
+  .fold-hide {
+    display: none !important;
+  }
+}
+
+/* Standard Mobile Adjustments */
+@media (max-width: 640px) {
+  h1 { font-size: 1.5rem; }
+  h2 { font-size: 1.25rem; }
+  .dashboard-max-width { 
+    max-width: 100vw; 
+    overflow-x: hidden;
+  }
+}
