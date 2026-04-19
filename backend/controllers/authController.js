@@ -280,7 +280,8 @@ exports.googleCallback = async (req, res) => {
     }
 
     // Only send necessary data in URL, keep it light
-    const redirectUrl = new URL("http://localhost:5173/oauth-success");
+    const frontendBaseUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+    const redirectUrl = new URL(`${frontendBaseUrl}/oauth-success`);
     redirectUrl.searchParams.append("token", token);
     redirectUrl.searchParams.append("role", user.role);
     redirectUrl.searchParams.append("id", user._id);
@@ -294,7 +295,7 @@ exports.googleCallback = async (req, res) => {
     res.redirect(redirectUrl.toString());
   } catch (error) {
     console.error("Google Callback Error:", error);
-    res.redirect("http://localhost:5173/login?error=oauth_failed");
+    res.redirect(`${process.env.FRONTEND_URL || "http://localhost:5173"}/login?error=oauth_failed`);
   }
 };
 
