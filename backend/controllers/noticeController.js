@@ -105,8 +105,7 @@ exports.getNotices = async (req, res) => {
             query = {};
         }
 
-        console.log(`[VERIFICATION-MARKER-v3] User ${userId} (${userRole}) in ${userBranch} fetching notices.`);
-        console.log("DEBUG: Query:", JSON.stringify(query, null, 2));
+
 
         const notices = await Notice.find(query)
             .populate('sender', 'fullName profileImage')
