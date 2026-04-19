@@ -58,7 +58,7 @@ const Home = () => {
     <div ref={container} className="bg-background-dark text-gray-400 min-h-screen font-sans selection:bg-primary/30">
       {/* Header */}
       <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background-dark/80 backdrop-blur-md">
-        <div className="max-w-[1280px] mx-auto px-6 h-16 flex items-center justify-between">
+        <div className="max-w-[1280px] mx-auto px-4 xs:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
             <div className="text-primary">
               <span className="material-symbols-outlined text-3xl">school</span>
@@ -76,7 +76,7 @@ const Home = () => {
             </button>
             <button
               onClick={() => navigate('/login')}
-              className="flex min-w-[100px] items-center justify-center rounded-lg h-10 px-6 bg-primary text-white text-sm font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/20 active:scale-95"
+              className="flex min-w-[70px] xs:min-w-[100px] items-center justify-center rounded-lg h-9 xs:h-10 px-4 xs:px-6 bg-primary text-white text-xs xs:text-sm font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/20 active:scale-95"
             >
               <span>Login</span>
             </button>
@@ -94,11 +94,11 @@ const Home = () => {
                 <span className="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-primary/20 text-accent-neon w-fit badge-glow">
                   Official Institutional Portal
                 </span>
-                <h1 className="text-5xl md:text-7xl font-black leading-[1.05] tracking-tight text-white">
+                <h1 className="text-3xl xs:text-5xl md:text-7xl font-black leading-[1.05] tracking-tight text-white">
                   Streamlining <br />
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent-neon">Academic Excellence</span>
                 </h1>
-                <p className="text-lg text-gray-400 max-w-[500px] leading-relaxed">
+                <p className="text-base xs:text-lg text-gray-400 max-w-[500px] leading-relaxed">
                   The official digital infrastructure for Government College of Engineering, Kalahandi. Empowering students and faculty with integrated academic management.
                 </p>
               </div>
@@ -140,8 +140,8 @@ const Home = () => {
         {/* Modules Section */}
         <section id="modules" className="py-24 px-6 relative">
           <div className="max-w-[1280px] mx-auto">
-            <div className="mb-16 text-center max-w-[700px] mx-auto">
-              <h2 className="text-3xl md:text-4xl font-bold mb-4 text-white">Tailored for Every User</h2>
+            <div className="mb-12 md:mb-16 text-center max-w-[700px] mx-auto">
+              <h2 className="text-2xl xs:text-3xl md:text-4xl font-bold mb-4 text-white">Tailored for Every User</h2>
               <p className="text-gray-400">Comprehensive tools designed to meet the unique needs of our entire academic community.</p>
             </div>
             <div className="grid md:grid-cols-3 gap-8 justify-center">

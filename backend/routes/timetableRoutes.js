@@ -1,9 +1,10 @@
 const express = require("express");
 const router = express.Router();
 const timetableController = require("../controllers/timetableController");
+const { protect, authorize } = require('../middleware/authMiddleware');
 
-router.get("/", timetableController.getTimetable);
-router.post("/", timetableController.saveTimetable);
-router.post("/upload", timetableController.uploadTimetable); // Might need multer later
+router.get("/", protect, timetableController.getTimetable);
+router.post("/", protect, authorize('Faculty', 'HOD', 'Principal'), timetableController.saveTimetable);
+router.post("/upload", protect, authorize('Faculty', 'HOD', 'Principal'), timetableController.uploadTimetable);
 
 module.exports = router;

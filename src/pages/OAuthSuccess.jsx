@@ -46,8 +46,16 @@ const OAuthSuccess = () => {
 
             // Give a microdelay for aesthetic loading state, then route
             setTimeout(() => {
-                const lowerRole = role.toLowerCase();
-                navigate(`/${lowerRole}`);
+                const ROLE_PATHS = {
+                    'Student': '/student',
+                    'Faculty': '/faculty',
+                    'HOD': '/hod',
+                    'Principal': '/principal',
+                    'Dean': '/dean',
+                    'Registrar': '/registrar'
+                };
+                const destination = ROLE_PATHS[role] || `/${role.toLowerCase()}`;
+                navigate(destination, { replace: true });
             }, 100);
         } else {
             // Missing params means failure

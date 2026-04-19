@@ -295,7 +295,7 @@ const FacultyDashboard = () => {
                                                 </button>
                                             </div>
                                             <div className="overflow-x-auto">
-                                                <table className="w-full text-left">
+                                                <table className="w-full text-left mobile-card-view">
                                                     <thead>
                                                         <tr className="bg-slate-50 dark:bg-background-dark/50 text-slate-500 dark:text-slate-400 text-[10px] uppercase tracking-wider">
                                                             <th className="px-6 py-4 font-bold">Student Name</th>
@@ -307,7 +307,7 @@ const FacultyDashboard = () => {
                                                     </thead>
                                                     <tbody className="divide-y divide-slate-100 dark:divide-border-dark">
                                                         <tr>
-                                                            <td colSpan="5" className="px-6 py-8 text-center text-slate-500 dark:text-slate-400 text-sm">
+                                                            <td data-label="Status" colSpan="5" className="px-6 py-8 text-center text-slate-500 dark:text-slate-400 text-sm">
                                                                 <span className="material-symbols-outlined block text-4xl mb-2 opacity-50">group_off</span>
                                                                 No student data currently available for this section.
                                                             </td>

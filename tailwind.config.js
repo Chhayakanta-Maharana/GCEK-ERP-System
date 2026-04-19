@@ -7,6 +7,10 @@ export default {
     darkMode: 'class',
     theme: {
         extend: {
+            screens: {
+                'xs': '400px', // Extra small mobile
+                'fold': '280px', // Foldable screens
+            },
             colors: {
                 "primary": "#135bec", // Reference primary
                 "background-light": "#ffffff", // Reference light background

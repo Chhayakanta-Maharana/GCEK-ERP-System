@@ -194,17 +194,17 @@ const FacultyAttendance = () => {
 
             {/* Header and View Toggles */}
             <div>
-                <h2 className="text-2xl font-bold dark:text-white mb-4">Subject Attendance</h2>
-                <div className="flex gap-4 border-b border-slate-200 dark:border-border-dark">
+                <h2 className="text-xl xs:text-2xl font-bold dark:text-white mb-4">Subject Attendance</h2>
+                <div className="flex flex-wrap gap-2 xs:gap-4 border-b border-slate-200 dark:border-border-dark">
                     <button
                         onClick={() => setViewMode('mark')}
-                        className={`px-4 py-2 font-bold text-sm border-b-2 transition-colors ${viewMode === 'mark' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
+                        className={`px-2 xs:px-4 py-2 font-bold text-[10px] xs:text-sm border-b-2 transition-colors ${viewMode === 'mark' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
                     >
                         Mark Daily Attendance
                     </button>
                     <button
                         onClick={() => setViewMode('sheet')}
-                        className={`px-4 py-2 font-bold text-sm border-b-2 transition-colors ${viewMode === 'sheet' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
+                        className={`px-2 xs:px-4 py-2 font-bold text-[10px] xs:text-sm border-b-2 transition-colors ${viewMode === 'sheet' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
                     >
                         View & Edit Register
                     </button>
@@ -268,16 +268,16 @@ const FacultyAttendance = () => {
                                 <span className="material-symbols-outlined text-primary">grid_view</span>
                                 Student Registration Blocks
                             </h3>
-                            <div className="flex gap-4 mt-2">
-                                <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                            <div className="flex flex-wrap gap-x-4 gap-y-2 mt-2">
+                                <div className="flex items-center gap-2 text-[10px] xs:text-xs font-medium text-slate-500">
                                     <div className="w-3 h-3 rounded-sm bg-emerald-500"></div> Present
                                 </div>
-                                <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                                <div className="flex items-center gap-2 text-[10px] xs:text-xs font-medium text-slate-500">
                                     <div className="w-3 h-3 rounded-sm border-2 border-slate-300 dark:border-slate-600"></div> Absent
                                 </div>
                                 {isClassScheduled === false && (
-                                    <div className="text-xs font-bold text-amber-400">
-                                        No class scheduled today; attendance auto-marked absent if missed.
+                                    <div className="text-[10px] xs:text-xs font-bold text-amber-500 dark:text-amber-400">
+                                        No class scheduled today.
                                     </div>
                                 )}
                             </div>
@@ -333,10 +333,11 @@ const FacultyAttendance = () => {
                     <div className="mt-8 pt-6 border-t border-slate-100 dark:border-border-dark flex justify-between">
                         <button
                             onClick={handleExport}
-                            className="px-6 py-2.5 rounded-lg text-sm font-bold shadow-sm flex items-center gap-2 transition-all bg-slate-100 dark:bg-surface-dark text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-border-dark hover:bg-slate-200 dark:hover:bg-slate-800"
+                            className="px-3 xs:px-6 py-2.5 rounded-lg text-xs xs:text-sm font-bold shadow-sm flex items-center gap-2 transition-all bg-slate-100 dark:bg-surface-dark text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-border-dark hover:bg-slate-200 dark:hover:bg-slate-800"
                         >
                             <span className="material-symbols-outlined text-sm">download</span>
-                            Export to CSV
+                            <span className="hidden xs:inline">Export to CSV</span>
+                            <span className="xs:hidden">CSV</span>
                         </button>
                         <button
                             onClick={handleSubmit}

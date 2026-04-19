@@ -18,6 +18,7 @@ import FacultyDashboard from './pages/FacultyDashboard';
 import RegistrarDashboard from './pages/RegistrarDashboard';
 import TermsAndConditions from './pages/TermsAndConditions';
 import NotFound from './pages/NotFound';
+import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
   return (
@@ -30,15 +31,15 @@ function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/signin" element={<SignIn />} />
               <Route path="/oauth-success" element={<OAuthSuccess />} />
-              <Route path="/hod" element={<HODDashboard />} />
-              <Route path="/student" element={<StudentDashboard />} />
-              <Route path="/faculty" element={<FacultyDashboard />} />
-              <Route path="/principal" element={<PrincipalDashboard />} />
-              <Route path="/dean" element={<DeanDashboard />} />
-              <Route path="/registrar" element={<RegistrarDashboard />} />
-              <Route path="/messages" element={<MessagingHub />} />
+              <Route path="/hod" element={<ProtectedRoute allowedRoles={['HOD']}><HODDashboard /></ProtectedRoute>} />
+              <Route path="/student" element={<ProtectedRoute allowedRoles={['Student']}><StudentDashboard /></ProtectedRoute>} />
+              <Route path="/faculty" element={<ProtectedRoute allowedRoles={['Faculty']}><FacultyDashboard /></ProtectedRoute>} />
+              <Route path="/principal" element={<ProtectedRoute allowedRoles={['Principal']}><PrincipalDashboard /></ProtectedRoute>} />
+              <Route path="/dean" element={<ProtectedRoute allowedRoles={['Dean']}><DeanDashboard /></ProtectedRoute>} />
+              <Route path="/registrar" element={<ProtectedRoute allowedRoles={['Registrar']}><RegistrarDashboard /></ProtectedRoute>} />
+              <Route path="/messages" element={<ProtectedRoute allowedRoles={['Student', 'Faculty', 'HOD', 'Principal', 'Dean', 'Registrar']}><MessagingHub /></ProtectedRoute>} />
               <Route path="/terms" element={<TermsAndConditions />} />
-              <Route path="*" element={<NotFound />} />
+              <Route path="*" element={<ProtectedRoute><NotFound /></ProtectedRoute>} />
             </Routes>
           </UserProvider>
         </ModalProvider>

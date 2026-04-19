@@ -327,7 +327,7 @@ const HODDashboard = () => {
                                                 <button className="text-sm text-primary font-semibold hover:underline">View All</button>
                                             </div>
                                             <div className="overflow-x-auto">
-                                                <table className="w-full text-left">
+                                                <table className="w-full text-left mobile-card-view">
                                                     <thead>
                                                         <tr className="bg-slate-50 dark:bg-background-dark/50 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">
                                                             <th className="px-6 py-4 font-bold">Faculty Name</th>
@@ -352,9 +352,9 @@ const HODDashboard = () => {
                                                         ) : (
                                                             facultyList.slice(0, 5).map(faculty => (
                                                                 <tr key={faculty._id} className="hover:bg-slate-50/50 dark:hover:bg-background-dark/50 transition-colors">
-                                                                    <td className="px-6 py-4">
-                                                                        <div className="flex items-center gap-3">
-                                                                            <div className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+                                                                    <td data-label="Faculty" className="px-6 py-4">
+                                                                        <div className="flex items-center gap-3 md:justify-start justify-end">
+                                                                            <div className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs hidden md:flex">
                                                                                 {faculty.fullName.charAt(0)}
                                                                             </div>
                                                                             <span className="font-semibold text-slate-900 dark:text-white text-sm">
@@ -362,17 +362,17 @@ const HODDashboard = () => {
                                                                             </span>
                                                                         </div>
                                                                     </td>
-                                                                    <td className="px-6 py-4">
+                                                                    <td data-label="Designation" className="px-6 py-4">
                                                                         <span className="text-sm text-slate-600 dark:text-slate-300">
                                                                             {faculty.designation || 'Faculty'}
                                                                         </span>
                                                                     </td>
-                                                                    <td className="px-6 py-4">
+                                                                    <td data-label="Status" className="px-6 py-4 text-right md:text-left">
                                                                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-400">
                                                                             Present
                                                                         </span>
                                                                     </td>
-                                                                    <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">
+                                                                    <td data-label="Availability" className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400 text-right md:text-left">
                                                                         Available
                                                                     </td>
                                                                 </tr>
