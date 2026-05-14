@@ -7,7 +7,7 @@ import axios from 'axios';
 
 const DashboardHeader = ({ title, onNavigate, onMenuClick }) => {
     const { theme, toggleTheme } = useTheme();
-    const { user } = useUser();
+    const { user, logout } = useUser();
     const navigate = useNavigate();
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isNotifOpen, setIsNotifOpen] = useState(false);
@@ -88,8 +88,8 @@ const DashboardHeader = ({ title, onNavigate, onMenuClick }) => {
         };
     }, []);
 
-    const handleSignOut = () => {
-        // Clear any auth state here if needed
+    const handleSignOut = async () => {
+        await logout();
         navigate('/login');
     };
 

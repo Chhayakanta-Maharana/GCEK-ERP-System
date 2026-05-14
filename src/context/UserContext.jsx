@@ -99,9 +99,25 @@ export const UserProvider = ({ children }) => {
         setUser((prev) => ({ ...prev, ...newDetails }));
     };
 
-    const logout = () => {
+    const logout = async () => {
+        const token = localStorage.getItem('token');
+        
+        // Call backend logout endpoint if token exists
+        if (token) {
+            try {
+                await axios.post('http://localhost:5000/api/auth/logout', {}, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+            } catch (err) {
+                console.error("Backend logout failed:", err);
+                // Continue with frontend logout even if backend fails
+            }
+        }
+        
+        // Clear frontend state and storage
         setUser(emptyUser);
         localStorage.removeItem('token');
+        sessionStorage.clear();
     };
 
     return (

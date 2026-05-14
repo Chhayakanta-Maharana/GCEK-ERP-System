@@ -30,9 +30,12 @@ const ReportsAnalytics = () => {
         const fetchStats = async () => {
             setLoading(true);
             try {
+                const token = localStorage.getItem('token');
                 if (selectedBranch === 'All') {
                     // Fetch Institutional Stats
-                    const res = await axios.get('http://localhost:5000/api/attendance/institutional-stats');
+                    const res = await axios.get('http://localhost:5000/api/attendance/institutional-stats', {
+                        headers: { Authorization: `Bearer ${token}` }
+                    });
                     setRealStats({
                         totalClasses: "N/A", 
                         overallPercentage: res.data.overallAttendance.toString(),
@@ -50,7 +53,10 @@ const ReportsAnalytics = () => {
                     if (selectedSemester !== 'All') {
                         params.semester = `${selectedSemester} Sem`;
                     }
-                    const response = await axios.get('http://localhost:5000/api/attendance/stats', { params });
+                    const response = await axios.get('http://localhost:5000/api/attendance/stats', { 
+                        params,
+                        headers: { Authorization: `Bearer ${token}` }
+                    });
                     setRealStats({
                         totalClasses: response.data.totalClasses.toString(),
                         overallPercentage: response.data.overallPercentage.toString(),
@@ -64,7 +70,9 @@ const ReportsAnalytics = () => {
                 }
 
                 // Fetch real Hierarchy Stats (HODs/Deans)
-                const leaderResponse = await axios.get('http://localhost:5000/api/feedback/performance-metrics');
+                const leaderResponse = await axios.get('http://localhost:5000/api/feedback/performance-metrics', {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
                 const leaders = leaderResponse.data
                     .filter(f => f.role.includes('HOD') || f.role.includes('Dean'))
                     .map(l => ({

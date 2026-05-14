@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useUser } from '../context/UserContext';
+import { useNavigate } from 'react-router-dom';
 import LeaveApprovals from '../components/LeaveApprovals';
 import StudentPerformance from '../components/StudentPerformance';
 import Timetable from '../components/Timetable';
@@ -13,7 +14,8 @@ import FacultySenate from '../components/FacultySenate';
 import { Camera, Clock, UserCheck, AlertTriangle } from 'lucide-react';
 
 const PrincipalDashboard = () => {
-    const { user, loading: authLoading } = useUser();
+    const { user, loading: authLoading, logout } = useUser();
+    const navigate = useNavigate();
     const [activeSection, setActiveSection] = useState('overview');
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [stats, setStats] = useState(null);
@@ -207,6 +209,16 @@ const PrincipalDashboard = () => {
                             >
                                 <span className="material-symbols-outlined text-sm">alarm_on</span>
                                 Run 6 PM Check
+                            </button>
+                            <button 
+                                onClick={async () => {
+                                    await logout();
+                                    navigate('/login');
+                                }}
+                                className="w-full flex items-center justify-center gap-2 rounded-lg py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-all mt-2"
+                            >
+                                <span className="material-symbols-outlined text-sm">logout</span>
+                                Logout
                             </button>
                         </div>
                     </div>

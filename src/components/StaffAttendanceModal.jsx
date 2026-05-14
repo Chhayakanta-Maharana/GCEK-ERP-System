@@ -58,12 +58,15 @@ const StaffAttendanceModal = ({ user, onClose, onShowDashboard }) => {
             // Simulated AI Analysis for background Check
             // In a real app, this would be a multi-part form data or AI API call
             const backgroundData = "College Blackboard Office Classroom"; // Simulated detection
+            const token = localStorage.getItem('token');
             
             const res = await axios.post('http://localhost:5000/api/attendance/staff-mark', {
                 userId: user.id,
                 role: user.role,
                 image,
                 backgroundData
+            }, {
+                headers: { Authorization: `Bearer ${token}` }
             });
 
             if (res.status === 201 || res.status === 200) {

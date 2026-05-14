@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GCEK ERP System Architecture</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            max-width: 95vw;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .diagram-container {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 20px;
+            overflow-x: auto;
+            border: 2px solid #e0e0e0;
+        }
+        
+        .mermaid {
+            display: flex;
+            justify-content: center;
+            min-height: 800px;
+        }
+        
+        .controls {
+            text-align: center;
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        
+        .btn-screenshot {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-screenshot:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-download {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(245, 87, 108, 0.4);
+        }
+        
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 20px;
+            color: #1565C0;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏗️ GCEK ERP System Architecture</h1>
+        <p class="subtitle">Complete System Design & Component Overview</p>
+        
+        <div class="diagram-container">
+            <div class="mermaid">
+graph TB
+    subgraph "Client Layer"
+        browser["🌐 Web Browser"]
+        mobile["📱 Mobile Browser"]
+    end
+
+    subgraph "Frontend - React/Vite"
+        ui["UI Components<br/>- DashboardHeader<br/>- Navigation<br/>- Forms"]
+        pages["Pages<br/>- StudentDashboard<br/>- FacultyDashboard<br/>- HODDashboard<br/>- PrincipalDashboard"]
+        context["State Management<br/>- UserContext<br/>- ThemeContext"]
+        services["Client Services<br/>- Axios HTTP"]
+    end
+
+    subgraph "Backend - Express.js/Node.js"
+        routes["API Routes<br/>- /api/auth<br/>- /api/students<br/>- /api/faculty<br/>- /api/courses<br/>- /api/timetable<br/>- /api/attendance<br/>- /api/results<br/>- /api/leaves<br/>- /api/notices<br/>- /api/feedback<br/>- /api/ai"]
+        
+        controllers["Controllers<br/>- authController<br/>- studentController<br/>- courseController<br/>- attendanceController<br/>- timetableController<br/>- resultController<br/>- leaveController<br/>- noticeController<br/>- feedbackController<br/>- aiController<br/>- userController"]
+        
+        middleware["Middleware<br/>- authMiddleware<br/>- CORS<br/>- Session<br/>- Passport"]
+        
+        models["Data Models<br/>- User<br/>- Student<br/>- Course<br/>- Attendance<br/>- Timetable<br/>- Result<br/>- Leave<br/>- Notice<br/>- Feedback"]
+        
+        utils["Utilities<br/>- sendEmail<br/>- sendSMS<br/>- timetableUtils<br/>- JWT Generation"]
+    end
+
+    subgraph "Database - MongoDB"
+        collections["Collections<br/>- users<br/>- students<br/>- courses<br/>- attendance<br/>- timetables<br/>- results<br/>- leaves<br/>- notices<br/>- feedback<br/>- notifications<br/>- sections<br/>- semesters"]
+    end
+
+    subgraph "External Services"
+        firebase["🔥 Firebase<br/>- Authentication<br/>- Cloud Storage"]
+        google["🔵 Google OAuth<br/>- Social Login"]
+        gemini["✨ Google Gemini<br/>- AI Assistant<br/>- Text Generation"]
+        email["📧 Nodemailer<br/>- Email Service<br/>- OTP Distribution"]
+        sms["📱 SMS Gateway<br/>- Alert Messages"]
+    end
+
+    subgraph "Storage & File Processing"
+        uploads["📁 Upload Support<br/>- Marksheets<br/>- Documents"]
+        excel["📊 Excel Processing<br/>- XLSX Export<br/>- Data Import"]
+        pdf["📄 PDF Generation<br/>- Reports<br/>- Certificates"]
+    end
+
+    browser --> ui
+    mobile --> ui
+    
+    ui --> pages
+    pages --> context
+    context --> services
+    
+    services -->|HTTP Requests| routes
+    routes --> middleware
+    middleware --> controllers
+    
+    controllers --> models
+    models --> collections
+    
+    controllers --> utils
+    utils -->|Send Email| email
+    utils -->|Send SMS| sms
+    
+    controllers -->|Auth| google
+    controllers -->|Auth| firebase
+    controllers -->|AI Features| gemini
+    
+    controllers -->|File Operations| excel
+    controllers -->|File Operations| pdf
+    controllers -->|File Operations| uploads
+    
+    style browser fill:#4CAF50,stroke:#2E7D32,color:#fff
+    style mobile fill:#4CAF50,stroke:#2E7D32,color:#fff
+    style ui fill:#2196F3,stroke:#1565C0,color:#fff
+    style pages fill:#2196F3,stroke:#1565C0,color:#fff
+    style context fill:#2196F3,stroke:#1565C0,color:#fff
+    style services fill:#2196F3,stroke:#1565C0,color:#fff
+    style routes fill:#FF9800,stroke:#E65100,color:#fff
+    style controllers fill:#FF9800,stroke:#E65100,color:#fff
+    style middleware fill:#FF9800,stroke:#E65100,color:#fff
+    style models fill:#FF9800,stroke:#E65100,color:#fff
+    style utils fill:#FF9800,stroke:#E65100,color:#fff
+    style collections fill:#9C27B0,stroke:#6A1B9A,color:#fff
+    style firebase fill:#F44336,stroke:#C62828,color:#fff
+    style google fill:#1976D2,stroke:#0D47A1,color:#fff
+    style gemini fill:#4285F4,stroke:#2E5C8A,color:#fff
+    style email fill:#E91E63,stroke:#AD1457,color:#fff
+    style sms fill:#E91E63,stroke:#AD1457,color:#fff
+    style excel fill:#00BCD4,stroke:#006064,color:#fff
+    style pdf fill:#00BCD4,stroke:#006064,color:#fff
+    style uploads fill:#00BCD4,stroke:#006064,color:#fff
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn-screenshot" onclick="screenshotDiagram()">📸 Take Screenshot</button>
+            <button class="btn-download" onclick="downloadSVG()">⬇️ Download as SVG</button>
+        </div>
+        
+        <div class="info-box">
+            <strong>💡 To save this diagram as an image:</strong><br>
+            1. Click "Take Screenshot" button to capture the diagram, or<br>
+            2. Click "Download as SVG" to get a vector format, or<br>
+            3. Right-click on the diagram and select "Save image as..." to download directly
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({ 
+            startOnLoad: true,
+            theme: 'default',
+            securityLevel: 'loose',
+            maxTextSize: 90000
+        });
+        mermaid.render('mermaid');
+
+        function screenshotDiagram() {
+            const script = document.createElement('script');
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+            script.onload = function() {
+                const diagramContainer = document.querySelector('.diagram-container');
+                html2canvas(diagramContainer, {
+                    backgroundColor: '#ffffff',
+                    scale: 2,
+                    allowTaint: true,
+                    useCORS: true
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.href = canvas.toDataURL('image/png');
+                    link.download = 'GCEK_ERP_Architecture.png';
+                    link.click();
+                });
+            };
+            document.head.appendChild(script);
+        }
+
+        function downloadSVG() {
+            const svg = document.querySelector('.mermaid svg');
+            if (!svg) {
+                alert('Diagram not ready yet. Please wait a moment and try again.');
+                return;
+            }
+            const svgData = new XMLSerializer().serializeToString(svg);
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+            img.onload = function() {
+                canvas.width = img.width;
+                canvas.height = img.height;
+                ctx.drawImage(img, 0, 0);
+                const link = document.createElement('a');
+                link.href = canvas.toDataURL('image/png');
+                link.download = 'GCEK_ERP_Architecture.png';
+                link.click();
+            };
+            img.src = 'data:image/svg+xml;base64,' + btoa(svgData);
+        }
+    </script>
+</body>
+</html>

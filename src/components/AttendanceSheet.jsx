@@ -17,8 +17,10 @@ const AttendanceSheet = ({ branch, semester, subject }) => {
         if (!branch || !semester || !subject) return;
         setIsLoading(true);
         try {
+            const token = localStorage.getItem('token');
             const response = await axios.get('http://localhost:5000/api/attendance/sheet', {
-                params: { branch, semester, subject }
+                params: { branch, semester, subject },
+                headers: { Authorization: `Bearer ${token}` }
             });
             setSheetData(response.data);
         } catch (error) {
@@ -61,6 +63,7 @@ const AttendanceSheet = ({ branch, semester, subject }) => {
 
         setIsSaving(true);
         try {
+            const token = localStorage.getItem('token');
             for (const key of updates) {
                 const [regdNo, date] = key.split('_');
                 const status = editedCells[key];
@@ -72,6 +75,8 @@ const AttendanceSheet = ({ branch, semester, subject }) => {
                     date,
                     regdNo,
                     status
+                }, {
+                    headers: { Authorization: `Bearer ${token}` }
                 });
             }
             alert("Attendance updated successfully!");
@@ -91,8 +96,10 @@ const AttendanceSheet = ({ branch, semester, subject }) => {
 
     const handleExport = async () => {
         try {
+            const token = localStorage.getItem('token');
             const response = await axios.get('http://localhost:5000/api/attendance/export', {
                 params: { branch, semester, subject },
+                headers: { Authorization: `Bearer ${token}` },
                 responseType: 'blob'
             });
             const url = window.URL.createObjectURL(new Blob([response.data]));

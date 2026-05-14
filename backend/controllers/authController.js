@@ -8,6 +8,15 @@ const StaffAttendance = require("../models/StaffAttendance");
 const generateOTP = () =>
   Math.floor(100000 + Math.random() * 900000).toString();
 
+// Helper to normalize semester values for comparison
+const normalizeSemester = (sem) => {
+  if (!sem) return null;
+  const semStr = String(sem).toLowerCase().trim();
+  // Extract number from formats like "6th Sem", "Semester 6", "6", "sem 6", etc.
+  const match = semStr.match(/\d+/);
+  return match ? match[0] : semStr;
+};
+
 // ================= HELPERS =================
 const adminCreateUser = async ({ fullName, email, role, department, designation, phone, regdNo, facultyId }) => {
   let user = await User.findOne({ email });
@@ -367,6 +376,35 @@ exports.getProfile = async (req, res) => {
   }
 };
 
+// ================= LOGOUT =================
+exports.logout = async (req, res) => {
+  try {
+    const userId = req.user?.id || req.user?._id;
+    
+    if (!userId) {
+      return res.status(400).json({ message: "User not found in token" });
+    }
+
+    // Update user's isLoggedIn status and clear lastLogin timestamp
+    await User.findByIdAndUpdate(
+      userId,
+      { 
+        isLoggedIn: false,
+        lastLogin: null
+      },
+      { new: true }
+    );
+
+    res.status(200).json({ 
+      message: "Logged out successfully",
+      success: true 
+    });
+  } catch (error) {
+    console.error("Logout error:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
 // ================= MULTI-ROLE OTP LOGIN =================
 
 // Helper: case-insensitive name comparison
@@ -397,7 +435,7 @@ exports.otpLoginRequest = async (req, res) => {
       if (branch && found.branch && found.branch.toLowerCase() !== branch.toLowerCase()) {
         return res.status(403).json({ message: `Branch mismatch. Registered under: ${found.branch}` });
       }
-      if (semester && found.semester && String(found.semester) !== String(semester)) {
+      if (semester && found.semester && normalizeSemester(found.semester) !== normalizeSemester(semester)) {
         return res.status(403).json({ message: `Semester mismatch. Registered in semester: ${found.semester}` });
       }
       if (found.email && found.email !== targetEmail) {
@@ -449,11 +487,13 @@ exports.otpLoginRequest = async (req, res) => {
       console.log(`[OTP] Sent to ${targetEmail} for ${type}`);
     } catch (emailErr) {
       console.error('[OTP] Email failed:', emailErr.message);
-      return res.status(500).json({ message: 'Failed to send OTP email. Please contact admin.' });
+      console.error('[OTP] Full error:', emailErr);
+      return res.status(500).json({ message: 'Failed to send OTP email. Please contact admin.', error: emailErr.message });
     }
 
     res.status(200).json({ message: `OTP sent to ${targetEmail}. Please check your inbox.` });
   } catch (error) {
+    console.error('[OTP] Server error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };

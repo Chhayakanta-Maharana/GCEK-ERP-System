@@ -14,8 +14,11 @@ const FacultySenate = () => {
         const fetchFacultyData = async () => {
             setLoading(true);
             try {
+                const token = localStorage.getItem('token');
                 // Fetching faculty performance metrics from the new backend endpoint
-                const response = await axios.get('http://localhost:5000/api/feedback/performance-metrics');
+                const response = await axios.get('http://localhost:5000/api/feedback/performance-metrics', {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
                 setFacultyData(response.data);
             } catch (error) {
                 console.error("Failed to fetch faculty data:", error);

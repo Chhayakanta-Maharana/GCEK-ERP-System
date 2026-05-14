@@ -53,6 +53,7 @@ const Results = () => {
         e.preventDefault();
         setUploading(true);
         try {
+            const token = localStorage.getItem('token');
             const data = new FormData();
             data.append('studentId', user.id);
             data.append('branch', user.department);
@@ -63,7 +64,10 @@ const Results = () => {
             data.append('marksheet', formData.marksheet);
 
             await axios.post('http://localhost:5000/api/semester-results', data, {
-                headers: { 'Content-Type': 'multipart/form-data' }
+                headers: { 
+                    'Content-Type': 'multipart/form-data',
+                    'Authorization': `Bearer ${token}`
+                }
             });
 
             setIsUploadModalOpen(false);

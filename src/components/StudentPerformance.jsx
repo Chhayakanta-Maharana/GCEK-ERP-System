@@ -60,8 +60,11 @@ const StudentPerformance = () => {
         }
         setIsSearchingStudent(true);
         try {
+            const token = localStorage.getItem('token');
             // First find student info
-            const studentRes = await axios.get(`http://localhost:5000/api/students/regdNo/${registrationNumber}`);
+            const studentRes = await axios.get(`http://localhost:5000/api/students/regdNo/${registrationNumber}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             const studentInfo = studentRes.data;
 
             if (!studentInfo) {
@@ -71,7 +74,9 @@ const StudentPerformance = () => {
             }
 
             // Then find their uploaded semester results
-            const resultsRes = await axios.get(`http://localhost:5000/api/semester-results/student/${studentInfo._id}`);
+            const resultsRes = await axios.get(`http://localhost:5000/api/semester-results/student/${studentInfo._id}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             const uploadedResults = resultsRes.data;
 
             // Map results to the report object

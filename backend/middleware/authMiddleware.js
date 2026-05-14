@@ -24,8 +24,13 @@ exports.protect = async (req, res, next) => {
 
 exports.authorize = (...roles) => {
   return (req, res, next) => {
-    if (!roles.includes(req.user.role))
+    // Check both primary role and administrative assigned role
+    const userRoles = [req.user.role, req.user.assignedRole].filter(Boolean);
+    const hasPermission = roles.some(role => userRoles.includes(role));
+
+    if (!hasPermission) {
       return res.status(403).json({ message: "Access denied" });
+    }
 
     next();
   };

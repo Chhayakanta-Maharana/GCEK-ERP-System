@@ -54,7 +54,10 @@ const FeedbackStudent = () => {
                 answers
             };
 
-            await axios.post('http://localhost:5000/api/feedback/submit', payload);
+            const token = localStorage.getItem('token');
+            await axios.post('http://localhost:5000/api/feedback/submit', payload, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
 
             setPublishedForms(publishedForms.map(f => f._id === activeForm ? { ...f, submitted: true } : f));
             setActiveForm(null);

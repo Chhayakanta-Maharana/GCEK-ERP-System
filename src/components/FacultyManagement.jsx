@@ -28,10 +28,13 @@ const FacultyManagement = ({ department: hodDept }) => {
 
     const fetchFacultyProfiles = async () => {
         try {
+            const token = localStorage.getItem('token');
             const url = hodDept 
                 ? `http://localhost:5000/api/users?role=Faculty&department=${hodDept}`
                 : 'http://localhost:5000/api/users?role=Faculty';
-            const response = await axios.get(url);
+            const response = await axios.get(url, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             setDatabaseFaculty(response.data);
             setFaculty(response.data); 
         } catch (error) {
@@ -89,6 +92,7 @@ const FacultyManagement = ({ department: hodDept }) => {
     const handleAddFaculty = async (e) => {
         e.preventDefault();
         const finalRole = formData.role === 'Custom' ? formData.customRole : (formData.role || 'Faculty');
+        const token = localStorage.getItem('token');
 
         try {
             // Check if user already exists in our database list
@@ -102,6 +106,8 @@ const FacultyManagement = ({ department: hodDept }) => {
                     designation: formData.designation,
                     department: formData.department,
                     qualification: formData.qualification
+                }, {
+                    headers: { Authorization: `Bearer ${token}` }
                 });
             } else {
                 // Create new user and assign details
@@ -116,6 +122,8 @@ const FacultyManagement = ({ department: hodDept }) => {
                     assignedRole: finalRole,
                     qualification: formData.qualification,
                     teachingAssignments: formData.teachingAssignments
+                }, {
+                    headers: { Authorization: `Bearer ${token}` }
                 });
             }
 

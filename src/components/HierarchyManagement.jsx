@@ -22,8 +22,13 @@ const HierarchyManagement = () => {
     const fetchManagementUsers = async () => {
         setLoading(true);
         try {
-            const hodsRes = await axios.get('http://localhost:5000/api/users?role=HOD');
-            const deansRes = await axios.get('http://localhost:5000/api/users?role=Dean');
+            const token = localStorage.getItem('token');
+            const hodsRes = await axios.get('http://localhost:5000/api/users?role=HOD', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const deansRes = await axios.get('http://localhost:5000/api/users?role=Dean', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             setUsers([...hodsRes.data, ...deansRes.data]);
         } catch (error) {
             console.error("Error fetching management users:", error);
@@ -61,11 +66,16 @@ const HierarchyManagement = () => {
 
         setLoading(true);
         try {
+            const token = localStorage.getItem('token');
             if (editingUser) {
-                await axios.patch(`http://localhost:5000/api/users/${editingUser._id}`, formData);
+                await axios.patch(`http://localhost:5000/api/users/${editingUser._id}`, formData, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
                 alert(`${formData.role} updated successfully!`);
             } else {
-                await axios.post('http://localhost:5000/api/users/admin-create', formData);
+                await axios.post('http://localhost:5000/api/users/admin-create', formData, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
                 alert(`${formData.role} added successfully!`);
             }
             setShowAddModal(false);
@@ -82,7 +92,10 @@ const HierarchyManagement = () => {
     const handleDelete = async (user) => {
         if (window.confirm(`Are you sure you want to delete ${user.fullName}? This action cannot be undone.`)) {
             try {
-                await axios.delete(`http://localhost:5000/api/users/${user._id}`);
+                const token = localStorage.getItem('token');
+                await axios.delete(`http://localhost:5000/api/users/${user._id}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
                 alert("User deleted successfully");
                 fetchManagementUsers();
             } catch (error) {
@@ -112,7 +125,10 @@ const HierarchyManagement = () => {
                 return { fullName, email, phone, role: role || 'HOD', designation, department };
             });
 
-            await axios.post('http://localhost:5000/api/users/bulk-import', { users: usersToImport });
+            const token = localStorage.getItem('token');
+            await axios.post('http://localhost:5000/api/users/bulk-import', { users: usersToImport }, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             alert("Users imported successfully!");
             setShowImportModal(false);
             setImportData('');

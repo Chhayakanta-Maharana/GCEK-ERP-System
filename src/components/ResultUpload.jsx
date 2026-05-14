@@ -57,8 +57,10 @@ const ResultUpload = () => {
                 }
 
                 const { branch, section } = currentObj;
+                const token = localStorage.getItem('token');
                 const response = await axios.get('http://localhost:5000/api/students', {
-                    params: { branch, semester: formattedSemester, section }
+                    params: { branch, semester: formattedSemester, section },
+                    headers: { Authorization: `Bearer ${token}` }
                 });
 
                 setStudents(response.data || []);
@@ -86,6 +88,7 @@ const ResultUpload = () => {
 
             setIsLoadingResults(true);
             try {
+                const token = localStorage.getItem('token');
                 let formattedSemester = currentObj.semester;
                 if (formattedSemester && !formattedSemester.toLowerCase().includes('sem')) {
                     formattedSemester = `${formattedSemester} Sem`;
@@ -98,7 +101,8 @@ const ResultUpload = () => {
                         semester: formattedSemester,
                         subject: currentObj.subject,
                         section: currentObj.section
-                    }
+                    },
+                    headers: { Authorization: `Bearer ${token}` }
                 });
 
                 setUploadedResults(response.data || []);
@@ -196,6 +200,7 @@ const ResultUpload = () => {
 
         setIsSubmitting(true);
         try {
+            const token = localStorage.getItem('token');
             await axios.post('http://localhost:5000/api/result/upload', {
                 facultyId: user.id || user._id || 'faculty-unknown',
                 subject: currentObj.subject,
@@ -206,6 +211,8 @@ const ResultUpload = () => {
                 maxMarks: editableMaxMarks,
                 date: new Date(),
                 records
+            }, {
+                headers: { Authorization: `Bearer ${token}` }
             });
             alert("Results saved securely!");
         } catch (error) {
@@ -226,6 +233,12 @@ const ResultUpload = () => {
         }
 
         try {
+            const token = localStorage.getItem('token');
+            let formattedSemester = currentObj.semester;
+            if (formattedSemester && !formattedSemester.toLowerCase().includes('sem')) {
+                formattedSemester = `${formattedSemester} Sem`;
+            }
+
             const response = await axios.get('http://localhost:5000/api/result/export', {
                 params: {
                     branch: currentObj.branch,
@@ -234,6 +247,7 @@ const ResultUpload = () => {
                     section: currentObj.section || undefined,
                     examType: currentExamDetails.name
                 },
+                headers: { Authorization: `Bearer ${token}` },
                 responseType: 'blob', // crucial for downloading files
             });
 

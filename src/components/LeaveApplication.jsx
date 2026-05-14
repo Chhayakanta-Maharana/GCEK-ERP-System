@@ -211,7 +211,13 @@ const LeaveApplication = ({ viewRole }) => {
             fd.append('specialRecognition', specialRecognition);
             fd.append('purpose',       purpose);
             fd.append('document',      documentFile);
-            await axios.post('http://localhost:5000/api/leaves/apply', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+            const token = localStorage.getItem('token');
+            await axios.post('http://localhost:5000/api/leaves/apply', fd, { 
+                headers: { 
+                    'Content-Type': 'multipart/form-data',
+                    'Authorization': `Bearer ${token}`
+                } 
+            });
             alert('Leave application submitted successfully!');
             setStartDate(''); setEndDate(''); setPurpose('');
             setCategory('no'); setSpecialRecognition('none'); removeFile();

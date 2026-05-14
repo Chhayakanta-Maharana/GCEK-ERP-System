@@ -29,10 +29,20 @@ const AIAssistant = () => {
         setIsLoading(true);
 
         try {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                setMessages(prev => [
+                    ...prev,
+                    { role: 'model', text: "Please log in to use the AI Assistant." }
+                ]);
+                return;
+            }
+
             const response = await fetch('http://localhost:5000/api/ai/chat', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
                 },
                 body: JSON.stringify({
                     message: input,
@@ -42,6 +52,10 @@ const AIAssistant = () => {
                     apiKey: userApiKey
                 }),
             });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
 
             const data = await response.json();
 
@@ -70,10 +84,10 @@ const AIAssistant = () => {
     return (
         <div className="flex flex-col flex-1 h-full bg-slate-50 dark:bg-background-dark/50 relative overflow-hidden rounded-2xl border border-slate-200 dark:border-border-dark">
             {/* Header */}
-            <div className="p-6 bg-white dark:bg-surface-dark border-b border-slate-200 dark:border-border-dark flex items-center justify-between shadow-sm z-10">
-                <div className="flex items-center gap-4">
-                    <div className="size-12 bg-gradient-to-br from-primary to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-primary/20">
-                        <span className="material-symbols-outlined text-2xl">smart_toy</span>
+            <div className="p-4 bg-white dark:bg-surface-dark border-b border-slate-200 dark:border-border-dark flex items-center justify-between shadow-sm z-10">
+                <div className="flex items-center gap-3">
+                    <div className="size-10 bg-gradient-to-br from-primary to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-primary/20">
+                        <span className="material-symbols-outlined text-xl">smart_toy</span>
                     </div>
                     <div>
                         <h2 className="text-xl font-bold dark:text-white">AI Assistant</h2>
@@ -125,14 +139,14 @@ const AIAssistant = () => {
             )}
 
             {/* Chat Area */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
                 {messages.map((msg, index) => (
                     <div
                         key={index}
                         className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
                         <div className={`
-                            max-w-[80%] lg:max-w-[70%] p-4 rounded-2xl shadow-sm text-sm leading-relaxed
+                            max-w-[85%] lg:max-w-[75%] p-3 rounded-2xl shadow-sm text-sm leading-relaxed
                             ${msg.role === 'user'
                                 ? 'bg-primary text-white rounded-tr-none'
                                 : 'bg-white dark:bg-surface-dark text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-border-dark rounded-tl-none'}

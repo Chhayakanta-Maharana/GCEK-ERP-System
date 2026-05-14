@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GCEK ERP - Iterative Waterfall SDLC Model</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            max-width: 95vw;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #1e3c72;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #555;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .diagram-container {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 20px;
+            overflow-x: auto;
+            border: 2px solid #e0e0e0;
+            margin-bottom: 20px;
+        }
+        
+        .mermaid {
+            display: flex;
+            justify-content: center;
+            min-height: 600px;
+        }
+        
+        .controls {
+            text-align: center;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(245, 87, 108, 0.4);
+        }
+        
+        .phases-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .phase-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .phase-card.phase-1 { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .phase-card.phase-2 { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .phase-card.phase-3 { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .phase-card.phase-4 { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+        .phase-card.phase-5 { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+        .phase-card.phase-6 { background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); }
+        
+        .phase-card h3 {
+            font-size: 1.3em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .phase-card p {
+            font-size: 0.95em;
+            line-height: 1.6;
+            opacity: 0.9;
+        }
+        
+        .info-section {
+            background: #e8f4f8;
+            border-left: 4px solid #2196F3;
+            padding: 20px;
+            border-radius: 4px;
+            margin-top: 20px;
+        }
+        
+        .info-section h3 {
+            color: #1565C0;
+            margin-bottom: 10px;
+        }
+        
+        .info-section p {
+            color: #0d47a1;
+            line-height: 1.6;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+        }
+        
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+        }
+        
+        tr:nth-child(even) {
+            background: #f5f5f5;
+        }
+        
+        tr:hover {
+            background: #e8f4f8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 Iterative Waterfall SDLC Model</h1>
+        <p class="subtitle">GCEK ERP System Development Lifecycle</p>
+        
+        <div class="diagram-container">
+            <div class="mermaid">
+graph TD
+    A["📋 REQUIREMENTS GATHERING<br/>---<br/>✓ Collect requirements<br/>✓ Analyze stakeholder needs<br/>✓ Define scope<br/>✓ Create documentation"] -->|Phase 1| B["🎨 DESIGN<br/>---<br/>✓ System architecture<br/>✓ Database schema<br/>✓ UI/UX mockups<br/>✓ API specifications"]
+    
+    B -->|Phase 2| C["💻 DEVELOPMENT<br/>---<br/>✓ Backend coding<br/>✓ Frontend development<br/>✓ Database setup<br/>✓ Integration"]
+    
+    C -->|Phase 3| D["🧪 TESTING<br/>---<br/>✓ Unit testing<br/>✓ Integration testing<br/>✓ System testing<br/>✓ Bug fixes"]
+    
+    D -->|Phase 4| E["🚀 DEPLOYMENT<br/>---<br/>✓ Production setup<br/>✓ Data migration<br/>✓ User training<br/>✓ Go-live"]
+    
+    E -->|Phase 5| F["🔧 MAINTENANCE<br/>---<br/>✓ Monitor performance<br/>✓ User support<br/>✓ Bug patches<br/>✓ Updates"]
+    
+    F -->|Phase 6| G{Iteration Check}
+    
+    G -->|New Requirements| A
+    G -->|Enhancements| B
+    G -->|Features| C
+    G -->|Release Ready| H["✅ Release to Production"]
+    
+    H --> I["📊 Next Iteration Begins"]
+    
+    style A fill:#667eea,stroke:#764ba2,stroke-width:3px,color:#fff
+    style B fill:#f093fb,stroke:#f5576c,stroke-width:3px,color:#fff
+    style C fill:#4facfe,stroke:#00f2fe,stroke-width:3px,color:#fff
+    style D fill:#43e97b,stroke:#38f9d7,stroke-width:3px,color:#fff
+    style E fill:#fa709a,stroke:#fee140,stroke-width:2px,color:#fff
+    style F fill:#30cfd0,stroke:#330867,stroke-width:3px,color:#fff
+    style G fill:#ffa502,stroke:#ff6b9d,stroke-width:3px,color:#fff
+    style H fill:#00b09b,stroke:#96c93d,stroke-width:3px,color:#fff
+    style I fill:#22c1c3,stroke:#fdbb2d,stroke-width:2px,color:#fff
+            </div>
+        </div>
+        
+        <div class="phases-grid">
+            <div class="phase-card phase-1">
+                <h3>📋 Phase 1: Requirements</h3>
+                <p>Gather and document all system requirements from stakeholders, define project scope, and create requirement specifications.</p>
+            </div>
+            
+            <div class="phase-card phase-2">
+                <h3>🎨 Phase 2: Design</h3>
+                <p>Create system architecture, database design, UI mockups, and API specifications based on approved requirements.</p>
+            </div>
+            
+            <div class="phase-card phase-3">
+                <h3>💻 Phase 3: Development</h3>
+                <p>Implement backend services, frontend components, database setup, and integrate all modules.</p>
+            </div>
+            
+            <div class="phase-card phase-4">
+                <h3>🧪 Phase 4: Testing</h3>
+                <p>Conduct unit, integration, and system testing. Identify and fix bugs before deployment.</p>
+            </div>
+            
+            <div class="phase-card phase-5">
+                <h3>🚀 Phase 5: Deployment</h3>
+                <p>Set up production environment, migrate data, train users, and launch the system.</p>
+            </div>
+            
+            <div class="phase-card phase-6">
+                <h3>🔧 Phase 6: Maintenance</h3>
+                <p>Monitor performance, provide user support, fix issues, and plan for iterations or new features.</p>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn-primary" onclick="screenshotDiagram()">📸 Screenshot</button>
+            <button class="btn-secondary" onclick="downloadSVG()">⬇️ Download SVG</button>
+        </div>
+        
+        <div class="info-section">
+            <h3>🎯 Why Iterative Waterfall for GCEK ERP?</h3>
+            <p><strong>Iterative Waterfall</strong> combines the structured approach of traditional waterfall with iteration benefits. Each phase is completed sequentially, but feedback loops allow us to return to previous phases for refinements or new requirements. This ensures:</p>
+            <ul style="margin-left: 20px; margin-top: 10px;">
+                <li>✓ Clear documentation and structure</li>
+                <li>✓ Flexibility for requirement changes</li>
+                <li>✓ Continuous improvement through iterations</li>
+                <li>✓ Quality assurance at each phase</li>
+                <li>✓ Better stakeholder communication</li>
+            </ul>
+        </div>
+        
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Phase</th>
+                        <th>Duration</th>
+                        <th>Key Activities</th>
+                        <th>Deliverables</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>1. Requirements</strong></td>
+                        <td>2-3 weeks</td>
+                        <td>Stakeholder interviews, documentation</td>
+                        <td>Requirements document, user stories</td>
+                    </tr>
+                    <tr>
+                        <td><strong>2. Design</strong></td>
+                        <td>2-3 weeks</td>
+                        <td>Architecture design, database design</td>
+                        <td>System design document, ERD, wireframes</td>
+                    </tr>
+                    <tr>
+                        <td><strong>3. Development</strong></td>
+                        <td>4-6 weeks</td>
+                        <td>Coding, integration, API setup</td>
+                        <td>Source code, API endpoints, database</td>
+                    </tr>
+                    <tr>
+                        <td><strong>4. Testing</strong></td>
+                        <td>2-3 weeks</td>
+                        <td>Unit, integration, system testing</td>
+                        <td>Test reports, bug list, fixes</td>
+                    </tr>
+                    <tr>
+                        <td><strong>5. Deployment</strong></td>
+                        <td>1-2 weeks</td>
+                        <td>Production setup, user training</td>
+                        <td>Live system, documentation, training materials</td>
+                    </tr>
+                    <tr>
+                        <td><strong>6. Maintenance</strong></td>
+                        <td>Ongoing</td>
+                        <td>Support, monitoring, updates</td>
+                        <td>Maintenance reports, patches, enhancements</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({ 
+            startOnLoad: true,
+            theme: 'default',
+            securityLevel: 'loose',
+            maxTextSize: 90000
+        });
+        mermaid.render('mermaid');
+
+        function screenshotDiagram() {
+            const script = document.createElement('script');
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+            script.onload = function() {
+                const container = document.querySelector('.diagram-container');
+                html2canvas(container, {
+                    backgroundColor: '#ffffff',
+                    scale: 2,
+                    allowTaint: true,
+                    useCORS: true
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.href = canvas.toDataURL('image/png');
+                    link.download = 'GCEK_SDLC_Iterative_Waterfall.png';
+                    link.click();
+                });
+            };
+            document.head.appendChild(script);
+        }
+
+        function downloadSVG() {
+            const svg = document.querySelector('.mermaid svg');
+            if (!svg) {
+                alert('Diagram not ready yet. Please wait a moment and try again.');
+                return;
+            }
+            const svgData = new XMLSerializer().serializeToString(svg);
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+            img.onload = function() {
+                canvas.width = img.width;
+                canvas.height = img.height;
+                ctx.drawImage(img, 0, 0);
+                const link = document.createElement('a');
+                link.href = canvas.toDataURL('image/png');
+                link.download = 'GCEK_SDLC_Iterative_Waterfall.png';
+                link.click();
+            };
+            img.src = 'data:image/svg+xml;base64,' + btoa(svgData);
+        }
+    </script>
+</body>
+</html>

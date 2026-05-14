@@ -37,12 +37,17 @@ const StudentModal = ({ student, hodBranch, onClose, onDone }) => {
         if (!isEdit && !f.regdNo.trim()) { setErr('Registration No. is required.'); return; }
         setSaving(true); setErr('');
         try {
+            const token = localStorage.getItem('token');
             let res;
             if (isEdit) {
-                res = await axios.put(`${API}/${student._id}`, f);
+                res = await axios.put(`${API}/${student._id}`, f, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
                 onDone('edit', res.data.student);
             } else {
-                res = await axios.post(`${API}/add`, f);
+                res = await axios.post(`${API}/add`, f, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
                 onDone('add', res.data.student);
             }
         } catch (e) {
@@ -170,13 +175,16 @@ const StudentManagement = ({ branch: hodBranch }) => {
         setLoading(true);
         setFetchErr('');
         try {
+            const token = localStorage.getItem('token');
             // Use the branch exactly as stored — no regex needed
             const branch = hodBranch || impBranch;
             const params = new URLSearchParams({ branch });
             if (filterSem) params.append('semester', filterSem);
             if (filterSec) params.append('section', filterSec === 'None' ? 'None' : filterSec);
 
-            const res = await axios.get(`${API}?${params.toString()}`);
+            const res = await axios.get(`${API}?${params.toString()}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             setStudents(res.data || []);
         } catch (e) {
             setFetchErr(e.response?.data?.message || 'Failed to load students. Check server connection.');
@@ -206,7 +214,10 @@ const StudentManagement = ({ branch: hodBranch }) => {
         if (!delTarget) return;
         setDeleting(true);
         try {
-            await axios.delete(`${API}/${delTarget._id}`);
+            const token = localStorage.getItem('token');
+            await axios.delete(`${API}/${delTarget._id}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             setStudents(prev => prev.filter(s => s._id !== delTarget._id));
             setDelTarget(null);
         } catch (e) {
@@ -228,12 +239,15 @@ const StudentManagement = ({ branch: hodBranch }) => {
     const handleBulkDelete = async () => {
         setBulkDeleting(true);
         try {
+            const token = localStorage.getItem('token');
             const branch = hodBranch || impBranch;
             const params = new URLSearchParams({ branch });
             if (filterSem) params.append('semester', filterSem);
             if (filterSec) params.append('section', filterSec);
 
-            const res = await axios.delete(`${API}/bulk?${params.toString()}`);
+            const res = await axios.delete(`${API}/bulk?${params.toString()}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             setStudents([]);
             setBulkDelShown(false);
             setBulkConfirmText('');
@@ -249,6 +263,7 @@ const StudentManagement = ({ branch: hodBranch }) => {
         if (!file && !csvData.trim()) { setImpMsg('❌ Please select a file or paste CSV data.'); return; }
         setImporting(true); setImpMsg('');
         try {
+            const token = localStorage.getItem('token');
             let res;
             if (file) {
                 const fd = new FormData();
@@ -256,14 +271,21 @@ const StudentManagement = ({ branch: hodBranch }) => {
                 fd.append('semester', impSemester);
                 fd.append('section', impSection);
                 fd.append('file', file);
-                res = await axios.post(`${API}/upload`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+                res = await axios.post(`${API}/upload`, fd, { 
+                    headers: { 
+                        'Content-Type': 'multipart/form-data',
+                        'Authorization': `Bearer ${token}`
+                    } 
+                });
             } else {
                 const lines = csvData.split('\n').filter(l => l.trim());
                 const parsed = lines.map(line => {
                     const p = line.split(',').map(x => x.trim());
                     return { regdNo: p[0], name: p[1] || '', phoneNumber: p[2] || '', email: p[3] || '' };
                 }).filter(s => s.regdNo && !s.regdNo.toLowerCase().includes('reg'));
-                res = await axios.post(`${API}/import`, { branch: impBranch, semester: impSemester, section: impSection, students: parsed });
+                res = await axios.post(`${API}/import`, { branch: impBranch, semester: impSemester, section: impSection, students: parsed }, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
             }
             setImpMsg(`✅ ${res.data.message} — ${res.data.count} students imported.`);
             setFile(null); setCsvData('');

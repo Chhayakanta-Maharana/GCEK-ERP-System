@@ -16,15 +16,49 @@ import LeaveApprovals from '../components/LeaveApprovals';
 import axios from 'axios';
 
 const FacultyDashboard = () => {
-    const { user, loading: authLoading } = useUser();
+    const { user, loading: authLoading, logout } = useUser();
     const [activeSection, setActiveSection] = useState('overview');
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [previewStudents, setPreviewStudents] = useState([]);
+    const [loadingPreview, setLoadingPreview] = useState(false);
 
     useEffect(() => {
         if (!authLoading && user.id && (user.role !== 'Faculty' && user.role !== 'HOD')) {
             window.location.href = '/login';
         }
     }, [user, authLoading]);
+
+    useEffect(() => {
+        const fetchPreviewStudents = async () => {
+            if (!user?.teachingAssignments || user.teachingAssignments.length === 0) return;
+            
+            setLoadingPreview(true);
+            try {
+                const assignment = user.teachingAssignments[0];
+                let formattedSemester = assignment.semester;
+                if (formattedSemester && !formattedSemester.toLowerCase().includes('sem')) {
+                    formattedSemester = `${formattedSemester} Sem`;
+                }
+
+                const token = localStorage.getItem('token');
+                const response = await axios.get('http://localhost:5000/api/students', {
+                    params: { 
+                        branch: assignment.branch, 
+                        semester: formattedSemester,
+                        limit: 5 // Just fetch a few for preview
+                    },
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                setPreviewStudents(response.data.slice(0, 5));
+            } catch (error) {
+                console.error("Failed to fetch preview students:", error);
+            } finally {
+                setLoadingPreview(false);
+            }
+        };
+
+        if (user?.id) fetchPreviewStudents();
+    }, [user]);
 
 
     if (authLoading) {
@@ -171,7 +205,7 @@ const FacultyDashboard = () => {
                                     <p className="text-[#92a4c9] text-[10px] font-medium uppercase tracking-tight">{user?.assignedRole && user.assignedRole !== 'None' ? `${user?.role} (${user?.assignedRole})` : user?.role}</p>
                                 </div>
                             </div>
-                            <button onClick={() => window.location.href = '/login'} className="w-full flex items-center justify-center gap-2 rounded-lg py-2 bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-all">
+                            <button onClick={() => { logout(); window.location.href = '/login'; }} className="w-full flex items-center justify-center gap-2 rounded-lg py-2 bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-all">
                                 <span className="material-symbols-outlined text-sm">logout</span>
                                 Logout
                             </button>
@@ -306,12 +340,33 @@ const FacultyDashboard = () => {
                                                         </tr>
                                                     </thead>
                                                     <tbody className="divide-y divide-slate-100 dark:divide-border-dark">
-                                                        <tr>
-                                                            <td data-label="Status" colSpan="5" className="px-6 py-8 text-center text-slate-500 dark:text-slate-400 text-sm">
-                                                                <span className="material-symbols-outlined block text-4xl mb-2 opacity-50">group_off</span>
-                                                                No student data currently available for this section.
-                                                            </td>
-                                                        </tr>
+                                                        {previewStudents && previewStudents.length > 0 ? (
+                                                            previewStudents.map((s, idx) => (
+                                                                <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-background-dark/30 transition-colors">
+                                                                    <td className="px-6 py-4">
+                                                                        <div className="flex items-center gap-3">
+                                                                            <div className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+                                                                                {s.name.charAt(0)}
+                                                                            </div>
+                                                                            <span className="text-sm font-medium dark:text-white">{s.name}</span>
+                                                                        </div>
+                                                                    </td>
+                                                                    <td className="px-6 py-4 text-sm dark:text-slate-300 font-mono">{s.regdNo}</td>
+                                                                    <td className="px-6 py-4"><input type="number" placeholder="--" className="w-12 bg-transparent border-b border-slate-200 dark:border-border-dark text-center text-sm outline-none" /></td>
+                                                                    <td className="px-6 py-4"><input type="number" placeholder="--" className="w-12 bg-transparent border-b border-slate-200 dark:border-border-dark text-center text-sm outline-none" /></td>
+                                                                    <td className="px-6 py-4">
+                                                                        <button onClick={() => setActiveSection('result_upload')} className="text-primary hover:underline text-xs font-bold">Enter</button>
+                                                                    </td>
+                                                                </tr>
+                                                            ))
+                                                        ) : (
+                                                            <tr>
+                                                                <td data-label="Status" colSpan="5" className="px-6 py-8 text-center text-slate-500 dark:text-slate-400 text-sm">
+                                                                    <span className="material-symbols-outlined block text-4xl mb-2 opacity-50">group_off</span>
+                                                                    {loadingPreview ? "Loading students..." : "No student data currently available for this section."}
+                                                                </td>
+                                                            </tr>
+                                                        )}
                                                     </tbody>
                                                 </table>
                                             </div>

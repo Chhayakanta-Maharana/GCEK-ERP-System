@@ -80,11 +80,16 @@ const FeedbackManager = () => {
                 questions: questionData
             };
 
-            const res = await axios.post('http://localhost:5000/api/feedback/create', payload);
+            const token = localStorage.getItem('token');
+            const res = await axios.post('http://localhost:5000/api/feedback/create', payload, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
 
             if (publish) {
                 // Publish it immediately
-                await axios.patch(`http://localhost:5000/api/feedback/${res.data.form._id}/publish`);
+                await axios.patch(`http://localhost:5000/api/feedback/${res.data.form._id}/publish`, {}, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
             }
 
             setActiveView('list');

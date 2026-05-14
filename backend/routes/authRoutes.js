@@ -1,6 +1,6 @@
 const express = require("express");
 const passport = require("passport");
-const { signup, login, verifyOtp, googleCallback, forgotPassword, resetPassword, getProfile, otpLoginRequest, otpLoginVerify } = require("../controllers/authController");
+const { signup, login, verifyOtp, googleCallback, forgotPassword, resetPassword, getProfile, otpLoginRequest, otpLoginVerify, logout } = require("../controllers/authController");
 const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
@@ -13,6 +13,7 @@ router.post("/otp-login-verify", otpLoginVerify);
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
 router.get("/profile", protect, getProfile);
+router.post("/logout", protect, logout);
 
 // ================= GOOGLE OAUTH =================
 router.get(

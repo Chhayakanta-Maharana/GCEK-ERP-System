@@ -52,12 +52,17 @@ const HODDashboard = () => {
     const fetchOverviewData = async () => {
         setLoadingOverview(true);
         try {
+            const token = localStorage.getItem('token');
             // Fetch Faculty for this passing HOD's department
-            const facultyRes = await axios.get(`http://localhost:5000/api/users?role=Faculty&department=${user.department}`);
+            const facultyRes = await axios.get(`http://localhost:5000/api/users?role=Faculty&department=${user.department}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             setFacultyList(facultyRes.data);
 
             // Fetch Students for this passing HOD's department (branch)
-            const studentsRes = await axios.get(`http://localhost:5000/api/students?branch=${user.department}`);
+            const studentsRes = await axios.get(`http://localhost:5000/api/students?branch=${user.department}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             setStudentCount(studentsRes.data.length);
 
         } catch (error) {
@@ -79,7 +84,7 @@ const HODDashboard = () => {
                 )}
 
                 {/* Sidebar Navigation */}
-                <aside className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 w-64 flex-shrink-0 bg-white dark:bg-background-dark border-r border-slate-200 dark:border-border-dark flex flex-col h-full ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0 md:relative'}`}>
+                <aside className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 w-64 flex-shrink-0 bg-white dark:bg-background-dark border-r border-slate-200 dark:border-border-dark flex flex-col h-full md:translate-x-0 md:relative ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
                     <div className="p-6 flex items-center gap-3">
                         <div className="size-10 bg-primary rounded-lg flex items-center justify-center text-white">
                             <span className="material-symbols-outlined">school</span>
@@ -242,7 +247,7 @@ const HODDashboard = () => {
                             <ProfileSettings />
 
                         ) : activeSection === 'ai-assistant' ? (
-                            <div className="h-full w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-border-dark shadow-sm">
+                            <div className="h-[calc(100vh-10rem)] w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-border-dark shadow-sm">
                                 <AIAssistant />
                             </div>
                         ) : (

@@ -55,6 +55,7 @@ const FacultyAttendance = () => {
                 let isClassScheduledForToday = true;
                 // Ensure attendance exists for today if class is scheduled per timetable
                 try {
+                    const token = localStorage.getItem('token');
                     const ensureRes = await axios.post('http://localhost:5000/api/attendance/ensure', {
                         branch,
                         semester: formattedSemester,
@@ -62,6 +63,8 @@ const FacultyAttendance = () => {
                         subject,
                         date: selectedDate,
                         facultyId: user.id || user._id || null
+                    }, {
+                        headers: { Authorization: `Bearer ${token}` }
                     });
 
                     if (ensureRes.data && ensureRes.data.scheduled === false) {
@@ -73,8 +76,10 @@ const FacultyAttendance = () => {
                 
                 setIsClassScheduled(isClassScheduledForToday);
 
+                const token = localStorage.getItem('token');
                 const response = await axios.get('http://localhost:5000/api/students', {
-                    params: { branch, semester: formattedSemester, section }
+                    params: { branch, semester: formattedSemester, section },
+                    headers: { Authorization: `Bearer ${token}` }
                 });
 
                 const fetchedStudents = response.data || [];
@@ -125,6 +130,7 @@ const FacultyAttendance = () => {
 
         setIsSubmitting(true);
         try {
+            const token = localStorage.getItem('token');
             await axios.post('http://localhost:5000/api/attendance/mark', {
                 facultyId: user.id || user._id || 'faculty-unknown',
                 subject: currentObj.subject,
@@ -133,6 +139,8 @@ const FacultyAttendance = () => {
                 section: currentObj.section || "",
                 date: selectedDate,
                 records
+            }, {
+                headers: { Authorization: `Bearer ${token}` }
             });
 
             setToastType('success');
@@ -155,6 +163,7 @@ const FacultyAttendance = () => {
         const currentObj = assignments[selectedAssignmentIndex];
 
         try {
+            const token = localStorage.getItem('token');
             const response = await axios.get('http://localhost:5000/api/attendance/export', {
                 params: {
                     branch: currentObj.branch,
@@ -162,6 +171,7 @@ const FacultyAttendance = () => {
                     subject: currentObj.subject
                     // Optionally pass date if we want export for a specific date
                 },
+                headers: { Authorization: `Bearer ${token}` },
                 responseType: 'blob'
             });
 
